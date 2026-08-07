@@ -13,6 +13,7 @@ import net.security.infosec.services.ExcelReportService;
 import net.security.infosec.services.ImplementerService;
 import net.security.infosec.services.JobSystemService;
 import net.security.infosec.services.LdapSyncService;
+import net.security.infosec.services.RssService;
 import net.security.infosec.services.TaskService;
 import net.security.infosec.services.TroubleTicketService;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,6 +47,7 @@ public class ApiController {
     private final TroubleTicketService troubleTicketService;
     private final TaskService taskService;
     private final ImplementerService implementerService;
+    private final RssService rssService;
 
     @PreAuthorize("hasAnyRole('ADMIN','GUIDE_ADMIN')")
     @PostMapping("/add/employee")
@@ -460,5 +462,113 @@ public class ApiController {
             else { result.put("ok", false); result.put("error", error); }
             return result;
         }).subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
+    }
+
+    // ==================== ASSIGNED TASKS API ====================
+
+    @GetMapping("/tasks/assigned")
+    public Flux<AssignedTaskDTO> getAssignedTasks(
+            @AuthenticationPrincipal Implementer currentUser,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) LocalDate dateFrom,
+            @RequestParam(required = false) LocalDate dateTo,
+            @RequestParam(required = false) Integer initiatorId,
+            @RequestParam(required = false) String urgency,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return taskService.getAssignedTasks(currentUser.getId(), search, dateFrom, dateTo, initiatorId, urgency, page, size);
+    }
+
+    @GetMapping("/tasks/initiated")
+    @PreAuthorize("hasRole('MANAGER')")
+    public Flux<AssignedTaskDTO> getInitiatedTasks(
+            @AuthenticationPrincipal Implementer currentUser,
+            @RequestParam(defaultValue = "false") boolean closed,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) LocalDate dateFrom,
+            @RequestParam(required = false) LocalDate dateTo,
+            @RequestParam(required = false) Integer implementerId,
+            @RequestParam(required = false) String urgency,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return taskService.getInitiatedTasks(currentUser.getId(), closed, search, dateFrom, dateTo, implementerId, urgency, page, size);
+    }
+
+    @GetMapping("/tasks/{id}")
+    public Mono<AssignedTaskDTO> getTaskDetail(@PathVariable int id) {
+        return taskService.getTaskDetail(id);
+    }
+
+    @PostMapping("/tasks")
+    @PreAuthorize("hasRole('MANAGER')")
+    public Flux<AssignedTaskDTO> createTask(@AuthenticationPrincipal Implementer currentUser,
+                                             @RequestBody CreateTaskRequest request) {
+        return taskService.createAssignedTask(request, currentUser.getId());
+    }
+
+    @PostMapping("/tasks/{id}/accept")
+    public Mono<AssignedTaskDTO> acceptTask(@PathVariable int id,
+                                             @AuthenticationPrincipal Implementer currentUser) {
+        return taskService.acceptTask(id, currentUser.getId());
+    }
+
+    @PostMapping("/tasks/{id}/close")
+    public Mono<AssignedTaskDTO> closeTask(@PathVariable int id,
+                                            @AuthenticationPrincipal Implementer currentUser,
+                                            @RequestBody CloseTaskRequest request) {
+        return taskService.closeTask(id, currentUser.getId(), request.getComment());
+    }
+
+    @GetMapping("/tasks/available-implementers")
+    @PreAuthorize("hasRole('MANAGER')")
+    public Flux<ImplementerDataTransferObject> getAvailableImplementers(@AuthenticationPrincipal Implementer currentUser) {
+        return taskService.getAvailableImplementers(currentUser.getId())
+                .map(ImplementerDataTransferObject::new);
+    }
+
+    @GetMapping("/tasks/initiators")
+    public Flux<ImplementerDataTransferObject> getInitiators(@AuthenticationPrincipal Implementer currentUser) {
+        return taskService.getInitiatorsForAssignedTasks(currentUser.getId())
+                .map(ImplementerDataTransferObject::new);
+    }
+
+    @GetMapping("/tasks/assignees")
+    @PreAuthorize("hasRole('MANAGER')")
+    public Flux<ImplementerDataTransferObject> getAssignees(@AuthenticationPrincipal Implementer currentUser) {
+        return taskService.getAssigneesForInitiatedTasks(currentUser.getId())
+                .map(ImplementerDataTransferObject::new);
+    }
+
+    @GetMapping("/search/troubles")
+    public Flux<Trouble> searchTroubles(@RequestParam int categoryId) {
+        return troubleTicketService.getTroublesByCategory(categoryId);
+    }
+
+    // ==================== TICKER TIPS ====================
+
+    @GetMapping("/ticker-tips")
+    public Mono<java.util.List<String>> getTickerTips() {
+        return appSettingsService.getTickerTips();
+    }
+
+    // ==================== RSS NEWS ====================
+
+    @GetMapping("/rss/news")
+    public Mono<java.util.List<RssItem>> getRssNews() {
+        return rssService.fetchNews();
+    }
+
+    // ==================== TICKER TIPS ADMIN ====================
+
+    @GetMapping("/admin/ticker-tips")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<java.util.List<String>> adminGetTickerTips() {
+        return appSettingsService.getTickerTips();
+    }
+
+    @PostMapping("/admin/ticker-tips")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Void> adminSaveTickerTips(@RequestBody java.util.List<String> tips) {
+        return appSettingsService.saveTickerTips(tips);
     }
 }

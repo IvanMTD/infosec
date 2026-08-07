@@ -150,4 +150,8 @@ public class TroubleTicketService {
             troubleRepository.delete(trouble).thenReturn(trouble)
         );
     }
+
+    public Flux<Trouble> getTroublesByCategory(int categoryId) {
+        return troubleRepository.findAllByCategoryId(categoryId);
+    }
 }

@@ -1,0 +1,140 @@
+<div class="task-wrapper h-100">
+    <div class="container-fluid px-4">
+
+        <!-- Header -->
+        <div class="stat-filter-card mb-3">
+            <div class="stat-filter-card__header">
+                <span class="stf-b1"></span><span class="stf-b2"></span><span class="stf-b3"></span><span class="stf-b4"></span>
+                <span class="stf-m1"></span><span class="stf-m2"></span><span class="stf-m3"></span><span class="stf-m4"></span>
+                <span class="stf-f1"></span><span class="stf-f2"></span><span class="stf-f3"></span><span class="stf-f4"></span>
+                <div class="stat-filter-card__icon">
+                    <i class="bi bi-list-check"></i>
+                </div>
+                <div>
+                    <div class="stat-filter-card__title">Назначенные задачи</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="stat-filter-card mb-3">
+            <div class="stat-filter-card__body">
+                <div class="row w-100">
+                    <div class="col-12 col-lg-4">
+                        <label class="form-label small text-muted">Поиск</label>
+                        <input type="text" class="form-control" id="searchInput" placeholder="По названию или описанию..." oninput="loadTasks()">
+                    </div>
+                    <div class="col-12 col-lg-2">
+                        <label class="form-label small text-muted">Дата с</label>
+                        <input type="date" class="form-control" id="dateFrom" onchange="loadTasks()">
+                    </div>
+                    <div class="col-12 col-lg-2">
+                        <label class="form-label small text-muted">Дата по</label>
+                        <input type="date" class="form-control" id="dateTo" onchange="loadTasks()">
+                    </div>
+                    <div class="col-12 col-lg-2">
+                        <label class="form-label small text-muted">Инициатор</label>
+                        <select class="form-select w-100" id="initiatorFilter" onchange="loadTasks()">
+                            <option value="">Все</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg-2">
+                        <label class="form-label small text-muted">Срочность</label>
+                        <select class="form-select w-100" id="urgencyFilter" onchange="loadTasks()">
+                            <option value="">Все</option>
+                            <option value="red">Просроченные</option>
+                            <option value="yellow">Подходящие к просрочке</option>
+                            <option value="green">В работе</option>
+                            <option value="black">Без срока</option>
+                            <option value="cyan">Не принята (срок есть)</option>
+                            <option value="blue">Не принята (срок просрочен)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks list -->
+        <div id="tasksContainer">
+            <div class="text-center py-4 text-muted">Загрузка...</div>
+        </div>
+        <nav id="paginationNav" class="mt-3"></nav>
+    </div>
+</div>
+
+<script>
+    let currentPage = 0;
+
+    // Load initiators for filter
+    fetch('/api/tasks/initiators')
+        .then(r => r.json())
+        .then(data => {
+            let sel = document.getElementById('initiatorFilter');
+            data.forEach(impl => {
+                sel.innerHTML += '<option value="' + impl.id + '">' + impl.fullName + '</option>';
+            });
+        });
+
+    function loadTasks() {
+        let params = new URLSearchParams({ page: currentPage, size: 10 });
+        let search = document.getElementById('searchInput').value.trim();
+        let dateFrom = document.getElementById('dateFrom').value;
+        let dateTo = document.getElementById('dateTo').value;
+        let initiator = document.getElementById('initiatorFilter').value;
+        let urgency = document.getElementById('urgencyFilter').value;
+        if (search) params.set('search', search);
+        if (dateFrom) params.set('dateFrom', dateFrom);
+        if (dateTo) params.set('dateTo', dateTo);
+        if (initiator) params.set('initiatorId', initiator);
+        if (urgency) params.set('urgency', urgency);
+
+        fetch('/api/tasks/assigned?' + params)
+            .then(r => r.json())
+            .then(data => {
+                renderTaskCards(data);
+                renderPagination(data.length >= 10);
+            });
+    }
+
+    function renderTaskCards(tasks) {
+        let container = document.getElementById('tasksContainer');
+        if (!tasks || tasks.length === 0) {
+            container.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-inbox fs-1"></i><p class="mt-2">Нет назначенных задач</p></div>';
+            return;
+        }
+        container.innerHTML = tasks.map(t => {
+            let color = t.urgencyColor || 'black';
+            let borderColor = {black:'#333', green:'#198754', yellow:'#ffc107', red:'#dc3545', cyan:'#0dcaf0', blue:'#0d6efd', done:'#6c757d'}[color] || '#333';
+            let dateStr = t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('ru-RU') : '—';
+            return '<a href="/task/' + t.id + '" class="text-decoration-none">' +
+                '<div class="card mb-2" style="border-left: 4px solid ' + borderColor + '">' +
+                '<div class="card-body py-2 px-3">' +
+                '<div class="d-flex justify-content-between align-items-start">' +
+                '<div><small class="text-muted">' + dateStr + ' — от ' + escapeHtml(t.initiatorName) + '</small>' +
+                '<div class="fw-bold">' + escapeHtml(t.title) + '</div></div>' +
+                '<span class="badge" style="background:' + borderColor + ';color:#fff">' + urgencyLabel(color) + '</span>' +
+                '</div></div></div></a>';
+        }).join('');
+    }
+
+    function renderPagination(hasMore) {
+        let nav = document.getElementById('paginationNav');
+        let html = '<ul class="pagination pagination-sm justify-content-center">';
+        html += '<li class="page-item' + (currentPage === 0 ? ' disabled' : '') + '"><a class="page-link" href="#" onclick="goPage(' + (currentPage-1) + ')">←</a></li>';
+        html += '<li class="page-item"><span class="page-link">' + (currentPage+1) + '</span></li>';
+        html += '<li class="page-item' + (!hasMore ? ' disabled' : '') + '"><a class="page-link" href="#" onclick="goPage(' + (currentPage+1) + ')">→</a></li>';
+        html += '</ul>';
+        nav.innerHTML = html;
+    }
+
+    function goPage(page) { currentPage = page; loadTasks(); }
+
+    function urgencyLabel(color) {
+        let labels = {black:'Без срока', green:'В работе', yellow:'1 день', red:'Просрочена', cyan:'Не принята', blue:'Просрочена (не прин.)', done:'Выполнена'};
+        return labels[color] || '';
+    }
+
+    function escapeHtml(str) { let d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+
+    loadTasks();
+</script>

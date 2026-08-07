@@ -20,7 +20,7 @@
     })();
 
     /* Бегущая строка — советы по безопасности */
-    var tips = [
+    var defaultTips = [
         'Не переходите по подозрительным ссылкам в письмах — фишинг остаётся угрозой №1.',
         'Используйте уникальные пароли для каждой учётной записи.',
         'Включайте двухфакторную аутентификацию везде, где это возможно.',
@@ -34,7 +34,20 @@
     ];
 
     var tickerEl = document.getElementById('ticker-text');
+    var tips = defaultTips;
     var currentIndex = -1;
+
+    /* Загрузка кастомных уведомлений из БД */
+    fetch('/api/ticker-tips')
+        .then(r => r.json())
+        .then(data => { if (data && data.length > 0) tips = data; })
+        .catch(() => { /* fallback to defaults */ })
+        .finally(startTicker);
+
+    function startTicker(){
+        if (tips.length === 0) tips = defaultTips;
+        setTimeout(runTicker, 800);
+    }
 
     function pickRandomTip(){
         var idx;
@@ -48,18 +61,12 @@
     function runTicker(){
         tickerEl.textContent = pickRandomTip();
         tickerEl.classList.remove('scroll');
-        /* force reflow */
         void tickerEl.offsetWidth;
         tickerEl.classList.add('scroll');
-
-        /* после анимации — пауза 1 сек, затем следующий */
         tickerEl.addEventListener('animationend', function handler(){
             tickerEl.removeEventListener('animationend', handler);
             tickerEl.classList.remove('scroll');
             setTimeout(runTicker, 1000);
         });
     }
-
-    /* старт после небольшой задержки */
-    setTimeout(runTicker, 800);
 </script>

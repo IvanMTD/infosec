@@ -1,0 +1,235 @@
+<div class="task-wrapper h-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <div class="task-card">
+                    <div class="task-card__header">
+                        <span class="tsk-b1"></span><span class="tsk-b2"></span><span class="tsk-b3"></span><span class="tsk-b4"></span>
+                        <span class="tsk-m1"></span><span class="tsk-m2"></span><span class="tsk-m3"></span><span class="tsk-m4"></span>
+                        <span class="tsk-f1"></span><span class="tsk-f2"></span><span class="tsk-f3"></span><span class="tsk-f4"></span>
+                        <div class="task-card__icon">
+                            <i class="bi bi-person-plus"></i>
+                        </div>
+                        <div>
+                            <div class="task-card__title">Назначить задачу</div>
+                            <div class="task-card__subtitle" th:text="'Инициатор — ' + ${userName}"></div>
+                        </div>
+                    </div>
+
+                    <div class="task-card__body">
+                        <!-- Категория -->
+                        <div class="task-select-group">
+                            <span class="task-select-label">Категория</span>
+                            <select class="form-select" id="categorySelect" onchange="loadTroubles()">
+                                <option value="0">-- Выберите категорию --</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.title}"></option>
+                            </select>
+                        </div>
+
+                        <!-- Проблема -->
+                        <div class="task-select-group">
+                            <span class="task-select-label">Вид проблемы</span>
+                            <select class="form-select" id="troubleSelect">
+                                <option value="0">-- Сначала выберите категорию --</option>
+                            </select>
+                        </div>
+
+                        <!-- Исполнители -->
+                        <div class="task-select-group">
+                            <span class="task-select-label">Исполнители</span>
+                            <div id="assigneeContainer">
+                                <div class="assignee-row d-flex gap-2 mb-2">
+                                    <select class="form-select assignee-select" onchange="updateAssigneeOptions()">
+                                        <option value="0">-- Выберите сотрудника --</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" style="display:none" onclick="removeAssignee(this)">✕</button>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-outline-smoke btn-sm mt-1" id="addAssigneeBtn" onclick="addAssignee()">+ Добавить сотрудника</button>
+                            <small class="text-muted d-block mt-1">Максимум 10 исполнителей</small>
+                        </div>
+
+                        <!-- Название -->
+                        <div class="form-floating mt-2">
+                            <input type="text" class="form-control" id="titleInput" placeholder="Название задачи">
+                            <label for="titleInput">Название задачи *</label>
+                            <span id="titleError" class="field-error" style="display:none">Обязательное поле</span>
+                        </div>
+
+                        <!-- Описание -->
+                        <div class="form-floating mt-2">
+                            <textarea class="form-control" id="descriptionInput" placeholder="Описание задачи" style="min-height: 130px;"></textarea>
+                            <label for="descriptionInput">Описание задачи *</label>
+                            <span id="descError" class="field-error" style="display:none">Обязательное поле</span>
+                        </div>
+
+                        <!-- Срок выполнения -->
+                        <div class="form-floating mt-2">
+                            <input type="date" class="form-control" id="deadlineInput" placeholder="Срок выполнения">
+                            <label for="deadlineInput">Срок выполнения (МСК, опционально)</label>
+                        </div>
+
+                        <div id="formError" class="alert alert-danger mt-3" style="display:none"></div>
+                    </div>
+
+                    <div class="task-card__footer">
+                        <a th:href="@{/task/assign}" class="btn btn-outline-secondary">← Назад</a>
+                        <button type="button" class="btn btn-smoke" onclick="submitTask()">
+                            <i class="bi bi-send"></i> Назначить задачу
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var categories = /*[[${categories}]]*/ [];
+    /*]]>*/
+
+    function csrfHeaders() {
+        var token = document.querySelector("meta[name='_csrf']").getAttribute("content");
+        var header = document.querySelector("meta[name='_csrf_header']").getAttribute("content");
+        var h = {'Content-Type': 'application/json'};
+        h[header] = token;
+        return h;
+    }
+
+    let availableImplementers = [];
+
+    // Загрузка доступных исполнителей
+    fetch('/api/tasks/available-implementers')
+        .then(r => r.json())
+        .then(data => {
+            availableImplementers = data;
+            populateAssigneeSelects();
+        });
+
+    function populateAssigneeSelects() {
+        document.querySelectorAll('.assignee-select').forEach(sel => {
+            let currentVal = sel.value;
+            sel.innerHTML = '<option value="0">-- Выберите сотрудника --</option>';
+            availableImplementers.forEach(impl => {
+                sel.innerHTML += '<option value="' + impl.id + '">' + impl.fullName + '</option>';
+            });
+            sel.value = currentVal;
+        });
+        updateAssigneeOptions();
+    }
+
+    function loadTroubles() {
+        let catId = document.getElementById('categorySelect').value;
+        let troubleSel = document.getElementById('troubleSelect');
+        troubleSel.innerHTML = '<option value="0">-- Загрузка...</option>';
+        if (catId == 0) {
+            troubleSel.innerHTML = '<option value="0">-- Сначала выберите категорию --</option>';
+            return;
+        }
+        fetch('/api/search/troubles?categoryId=' + catId)
+            .then(r => r.json())
+            .then(data => {
+                troubleSel.innerHTML = '<option value="0">-- Выберите проблему --</option>';
+                data.forEach(t => {
+                    troubleSel.innerHTML += '<option value="' + t.id + '">' + t.name + '</option>';
+                });
+            })
+            .catch(() => {
+                troubleSel.innerHTML = '<option value="0">-- Ошибка загрузки --</option>';
+            });
+    }
+
+    function addAssignee() {
+        let container = document.getElementById('assigneeContainer');
+        let count = container.querySelectorAll('.assignee-row').length;
+        if (count >= 10) return;
+        let div = document.createElement('div');
+        div.className = 'assignee-row d-flex gap-2 mb-2';
+        div.innerHTML = '<select class="form-select assignee-select" onchange="updateAssigneeOptions()"><option value="0">-- Выберите сотрудника --</option></select>' +
+            '<button type="button" class="btn btn-outline-danger btn-sm" onclick="removeAssignee(this)">✕</button>';
+        container.appendChild(div);
+        populateAssigneeSelects();
+        toggleRemoveButtons();
+    }
+
+    function removeAssignee(btn) {
+        btn.closest('.assignee-row').remove();
+        updateAssigneeOptions();
+        toggleRemoveButtons();
+    }
+
+    function toggleRemoveButtons() {
+        let rows = document.querySelectorAll('.assignee-row');
+        rows.forEach(row => {
+            row.querySelector('button').style.display = rows.length > 1 ? '' : 'none';
+        });
+        document.getElementById('addAssigneeBtn').style.display = rows.length >= 10 ? 'none' : '';
+    }
+
+    function updateAssigneeOptions() {
+        let selected = new Set();
+        document.querySelectorAll('.assignee-select').forEach(sel => {
+            if (sel.value != 0) selected.add(sel.value);
+        });
+        document.querySelectorAll('.assignee-select').forEach(sel => {
+            let currentVal = sel.value;
+            Array.from(sel.options).forEach(opt => {
+                if (opt.value != 0 && opt.value != currentVal) {
+                    opt.disabled = selected.has(opt.value);
+                }
+            });
+        });
+    }
+
+    function submitTask() {
+        let title = document.getElementById('titleInput').value.trim();
+        let description = document.getElementById('descriptionInput').value.trim();
+        let troubleId = document.getElementById('troubleSelect').value;
+        let deadline = document.getElementById('deadlineInput').value;
+        let implementerIds = [];
+        document.querySelectorAll('.assignee-select').forEach(sel => {
+            if (sel.value != 0) implementerIds.push(parseInt(sel.value));
+        });
+
+        // Validation
+        let hasError = false;
+        document.getElementById('titleError').style.display = title ? 'none' : '';
+        document.getElementById('descError').style.display = description ? 'none' : '';
+        if (!title) hasError = true;
+        if (!description) hasError = true;
+        if (implementerIds.length === 0) {
+            document.getElementById('formError').textContent = 'Выберите хотя бы одного исполнителя';
+            document.getElementById('formError').style.display = '';
+            hasError = true;
+        } else {
+            document.getElementById('formError').style.display = 'none';
+        }
+        if (hasError) return;
+
+        let body = {
+            title: title,
+            description: description,
+            troubleId: troubleId != 0 ? parseInt(troubleId) : 0,
+            deadline: deadline || null,
+            implementerIds: implementerIds
+        };
+
+        fetch('/api/tasks', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify(body)
+        })
+        .then(r => {
+            if (!r.ok) return r.text().then(t => { throw new Error(t); });
+            return r.json();
+        })
+        .then(() => window.location.href = '/task/assign')
+        .catch(err => {
+            document.getElementById('formError').textContent = 'Ошибка: ' + err.message;
+            document.getElementById('formError').style.display = '';
+        });
+    }
+</script>

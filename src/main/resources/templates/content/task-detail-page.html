@@ -1,0 +1,166 @@
+<div class="task-wrapper h-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <div class="task-card">
+
+                    <!-- Header -->
+                    <div class="task-card__header">
+                        <span class="tsk-b1"></span><span class="tsk-b2"></span><span class="tsk-b3"></span><span class="tsk-b4"></span>
+                        <span class="tsk-m1"></span><span class="tsk-m2"></span><span class="tsk-m3"></span><span class="tsk-m4"></span>
+                        <span class="tsk-f1"></span><span class="tsk-f2"></span><span class="tsk-f3"></span><span class="tsk-f4"></span>
+                        <div class="task-card__icon">
+                            <i class="bi bi-info-circle"></i>
+                        </div>
+                        <div>
+                            <div class="task-card__title" th:text="${task.title}"></div>
+                            <div class="task-card__subtitle" th:text="'Назначена: ' + ${task.assignedAt}"></div>
+                        </div>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="task-card__body">
+                        <!-- Status -->
+                        <div class="mb-3">
+                            <span class="badge" id="urgencyBadge" style="font-size:0.9rem; padding:0.5em 0.8em;"></span>
+                        </div>
+
+                        <!-- Initiator -->
+                        <div class="row mb-2">
+                            <div class="col-4 text-muted small">Инициатор:</div>
+                            <div class="col-8" th:text="${task.initiatorName}"></div>
+                        </div>
+
+                        <!-- Assignee -->
+                        <div class="row mb-2">
+                            <div class="col-4 text-muted small">Исполнитель:</div>
+                            <div class="col-8">
+                                <span th:text="${task.implementerName}"></span>
+                                <span th:if="${task.accepted}" class="badge bg-success ms-1">Принята</span>
+                                <span th:unless="${task.accepted}" class="badge bg-secondary ms-1">Не принята</span>
+                                <span th:if="${task.closed}" class="badge bg-dark ms-1">Закрыта</span>
+                            </div>
+                        </div>
+
+                        <!-- Deadline -->
+                        <div class="row mb-2">
+                            <div class="col-4 text-muted small">Срок выполнения:</div>
+                            <div class="col-8" th:text="${task.deadline != null ? task.deadline : 'Без срока'}"></div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mt-3">
+                            <div class="text-muted small mb-1">Описание:</div>
+                            <div class="p-3 rounded" style="background:#f8f9fa; white-space:pre-wrap;" th:text="${task.description}"></div>
+                        </div>
+
+                        <!-- Comment (visible when closed) -->
+                        <div th:if="${task.closed and task.comment != null and !task.comment.isEmpty()}" class="mt-3">
+                            <div class="text-muted small mb-1">
+                                Отчёт исполнителя
+                                <span th:if="${task.closedByInitiator}" class="text-muted">(закрыто инициатором)</span>:
+                            </div>
+                            <div class="p-3 rounded" style="background:#fff3cd; white-space:pre-wrap;" th:text="${task.comment}"></div>
+                        </div>
+                    </div>
+
+                    <!-- Footer — actions -->
+                    <div class="task-card__footer d-flex justify-content-between">
+                        <a th:if="${isInitiator}" th:href="@{/task/assign}" class="btn btn-outline-secondary">← Назад</a>
+                        <a th:unless="${isInitiator}" th:href="@{/task/assigned}" class="btn btn-outline-secondary">← Назад</a>
+                        <div>
+                            <!-- Accept button (only for assignee, not accepted) -->
+                            <button th:if="${isAssignee}"
+                                    id="acceptBtn" class="btn btn-success"
+                                    th:style="${task.accepted ? 'display:none' : ''}"
+                                    onclick="acceptTask()">
+                                <i class="bi bi-check-circle"></i> Принять задачу
+                            </button>
+                            <!-- Close button (only if not closed) -->
+                            <button th:if="${(isAssignee or isInitiator) and !task.closed}"
+                                    id="closeBtn" class="btn btn-smoke ms-2"
+                                    onclick="showCloseForm()">
+                                <i class="bi bi-x-circle"></i> Закрыть задачу
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Close form (hidden by default) -->
+                    <div id="closeForm" class="task-card__body" style="display:none; border-top: 1px solid #dee2e6;">
+                        <div class="form-floating">
+                            <textarea class="form-control" id="closeComment" placeholder="Комментарий о выполненной работе" style="min-height: 100px;"></textarea>
+                            <label for="closeComment">Комментарий о выполненной работе *</label>
+                            <span id="closeError" class="field-error" style="display:none">Обязательное поле</span>
+                        </div>
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-smoke" onclick="closeTask()">Подтвердить закрытие</button>
+                            <button class="btn btn-outline-secondary" onclick="hideCloseForm()">Отмена</button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    var taskId = /*[[${task.id}]]*/ 0;
+
+    function csrfHeaders() {
+        var token = document.querySelector("meta[name='_csrf']").getAttribute("content");
+        var header = document.querySelector("meta[name='_csrf_header']").getAttribute("content");
+        var h = {'Content-Type': 'application/json'};
+        h[header] = token;
+        return h;
+    }
+
+    function updateBadge() {
+        let color = /*[[${task.urgencyColor}]]*/ 'black';
+        let badge = document.getElementById('urgencyBadge');
+        let colors = {black:'#333', green:'#198754', yellow:'#ffc107', red:'#dc3545', cyan:'#0dcaf0', blue:'#0d6efd', done:'#6c757d'};
+        let labels = {black:'Без срока', green:'В работе', yellow:'Остался 1 день', red:'Просрочена', cyan:'Не принята (срок есть)', blue:'Не принята (срок просрочен)', done:'Выполнена'};
+        badge.style.background = colors[color] || '#333';
+        badge.style.color = '#fff';
+        badge.textContent = labels[color] || '';
+    }
+
+    function acceptTask() {
+        fetch('/api/tasks/' + taskId + '/accept', { method: 'POST', headers: csrfHeaders() })
+            .then(r => { if (!r.ok) throw new Error('Ошибка'); return r.json(); })
+            .then(() => window.location.reload());
+    }
+
+    function showCloseForm() {
+        document.getElementById('closeForm').style.display = '';
+    }
+
+    function hideCloseForm() {
+        document.getElementById('closeForm').style.display = 'none';
+        document.getElementById('closeError').style.display = 'none';
+    }
+
+    function closeTask() {
+        let btn = document.querySelector('#closeForm .btn-smoke');
+        if (btn.disabled) return;
+        btn.disabled = true;
+        let comment = document.getElementById('closeComment').value.trim();
+        if (!comment) {
+            document.getElementById('closeError').style.display = '';
+            btn.disabled = false;
+            return;
+        }
+        fetch('/api/tasks/' + taskId + '/close', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({comment: comment})
+        })
+        .then(r => { if (!r.ok) throw new Error('Ошибка'); return r.json(); })
+        .then(() => window.location.href = '/task/assigned')
+        .catch(() => { btn.disabled = false; });
+    }
+
+    updateBadge();
+</script>

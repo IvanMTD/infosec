@@ -52,10 +52,65 @@
             </div>
         </div>
 
+        <!-- RSS News Section -->
+        <div class="stat-filter-card mt-4">
+            <div class="stat-filter-card__header">
+                <span class="stf-b1"></span><span class="stf-b2"></span><span class="stf-b3"></span><span class="stf-b4"></span>
+                <span class="stf-m1"></span><span class="stf-m2"></span><span class="stf-m3"></span><span class="stf-m4"></span>
+                <span class="stf-f1"></span><span class="stf-f2"></span><span class="stf-f3"></span><span class="stf-f4"></span>
+                <div class="stat-filter-card__icon">
+                    <i class="bi bi-rss"></i>
+                </div>
+                <div>
+                    <div class="stat-filter-card__title">Новости ФСТЭК</div>
+                </div>
+            </div>
+            <div class="stat-filter-card__body">
+                <div id="rssContainer" class="text-center py-3 text-muted">Загрузка новостей...</div>
+            </div>
+        </div>
+
     </div>
 </div>
 
 <script th:inline="javascript">
+    /* ===== RSS NEWS ===== */
+    function loadRssNews() {
+        fetch('/api/rss/news')
+            .then(r => r.json())
+            .then(data => {
+                var container = document.getElementById('rssContainer');
+                if (!data || data.length === 0) {
+                    container.innerHTML = '<div class="text-center py-3 text-muted">Новости временно недоступны</div>';
+                    return;
+                }
+                container.innerHTML = data.map(item => {
+                    var desc = item.description || '';
+                    // Убираем HTML-теги из описания
+                    var plainDesc = desc.replace(/<[^>]*>/g, '').substring(0, 200);
+                    if (desc.replace(/<[^>]*>/g, '').length > 200) plainDesc += '...';
+                    return '<a href="' + (item.link || '#') + '" target="_blank" class="text-decoration-none">' +
+                        '<div class="card mb-2" style="border-left: 4px solid #1e6f8c">' +
+                        '<div class="card-body py-2 px-3">' +
+                        '<div class="fw-bold" style="color:#1e6f8c">' + escapeHtml(item.title || '') + '</div>' +
+                        '<small class="text-muted">' + (item.pubDate || '') + '</small>' +
+                        (plainDesc ? '<div class="text-muted small mt-1">' + escapeHtml(plainDesc) + '</div>' : '') +
+                        '</div></div></a>';
+                }).join('');
+            })
+            .catch(() => {
+                document.getElementById('rssContainer').innerHTML = '<div class="text-center py-3 text-muted">Ошибка загрузки новостей</div>';
+            });
+    }
+
+    function escapeHtml(str) {
+        var d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    loadRssNews();
+
     /* ===== ДАННЫЕ ИЗ МОДЕЛИ ===== */
     var year = [[${year}]];
     var categoryTitle = [[${categoryTitle}]];

@@ -25,6 +25,16 @@ public class Task {
     private LocalDate executeDate;
     private int troubleId;
     private int implementerId;
+    private int initiatorId;
+    private LocalDateTime assignedAt;
+    private LocalDate deadline;
+    private String taskType;
+    private boolean accepted;
+    private LocalDateTime acceptedAt;
+    private boolean closed;
+    private LocalDateTime closedAt;
+    private boolean closedByInitiator;
+    private String comment;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
 

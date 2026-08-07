@@ -12,10 +12,13 @@
                 <li class="nav-item" th:if="${(worker or manager or admin) and !gAdmin}">
                     <div class="btn-group">
                         <a href="#" class="nav-link active dropdown-toggle link-light" data-bs-toggle="dropdown" aria-expanded="false">
-                            Мои заявки
+                            Задачи
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" th:href="@{/task/new/reg}">Закрыть заявку</a></li>
+                            <li><a class="dropdown-item" th:href="@{/task/assigned}">Назначенные задачи</a></li>
+                            <li th:if="${manager}"><a class="dropdown-item" th:href="@{/task/assign}">Назначить задачу</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/task/new/reg}">Закрыть задачу (Быстро)</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" th:href="@{/task/info/week}">Мои выполненные заявки</a></li>
                         </ul>
@@ -53,6 +56,7 @@
                         <ul class="dropdown-menu">
                             <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/users}">Пользователи</a></li>
                             <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/works}">Настройка разделов</a></li>
+                            <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/ticker}">Лента безопасности</a></li>
                             <li th:if="${admin or isIB}"><a class="dropdown-item" th:href="@{/admin/systems}">Системы</a></li>
                             <li th:if="${admin or gAdmin}"><hr class="dropdown-divider"></li>
                             <li th:if="${admin or gAdmin}"><a class="dropdown-item" th:href="@{/admin/departments}">Структуры</a></li>

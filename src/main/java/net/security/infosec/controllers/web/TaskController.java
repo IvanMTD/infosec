@@ -84,6 +84,8 @@ public class TaskController {
                                     taskDTO.setId(task.getId());
                                 taskDTO.setTitle(task.getTitle());
                                 taskDTO.setContent(task.getDescription());
+                                taskDTO.setComment(task.getComment());
+                                taskDTO.setTaskType(task.getTaskType());
                                 taskDTO.setUsername(implementer.getFullName());
                                 taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
@@ -158,6 +160,8 @@ public class TaskController {
                                     taskDTO.setId(task.getId());
                                 taskDTO.setTitle(task.getTitle());
                                 taskDTO.setContent(task.getDescription());
+                                taskDTO.setComment(task.getComment());
+                                taskDTO.setTaskType(task.getTaskType());
                                 taskDTO.setUsername(implementer.getFullName());
                                 taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
@@ -232,6 +236,8 @@ public class TaskController {
                                     taskDTO.setId(task.getId());
                                 taskDTO.setTitle(task.getTitle());
                                 taskDTO.setContent(task.getDescription());
+                                taskDTO.setComment(task.getComment());
+                                taskDTO.setTaskType(task.getTaskType());
                                 taskDTO.setUsername(implementer.getFullName());
                                 taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
@@ -318,6 +324,8 @@ public class TaskController {
                                     taskDTO.setId(task.getId());
                                 taskDTO.setTitle(task.getTitle());
                                 taskDTO.setContent(task.getDescription());
+                                taskDTO.setComment(task.getComment());
+                                taskDTO.setTaskType(task.getTaskType());
                                 taskDTO.setUsername(implementer.getFullName());
                                 taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
@@ -398,6 +406,8 @@ public class TaskController {
                                         taskDTO.setId(task.getId());
                                         taskDTO.setTitle(task.getTitle());
                                         taskDTO.setContent(task.getDescription());
+                                        taskDTO.setComment(task.getComment());
+                                        taskDTO.setTaskType(task.getTaskType());
                                         taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
                                 taskDTO.setEndTime(task.getEndTime());
@@ -560,6 +570,8 @@ public class TaskController {
                                         taskDTO.setId(task.getId());
                                         taskDTO.setTitle(task.getTitle());
                                         taskDTO.setContent(task.getDescription());
+                                        taskDTO.setComment(task.getComment());
+                                        taskDTO.setTaskType(task.getTaskType());
                                         taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
                                 taskDTO.setEndTime(task.getEndTime());
@@ -722,6 +734,8 @@ public class TaskController {
                                         taskDTO.setId(task.getId());
                                         taskDTO.setTitle(task.getTitle());
                                         taskDTO.setContent(task.getDescription());
+                                        taskDTO.setComment(task.getComment());
+                                        taskDTO.setTaskType(task.getTaskType());
                                         taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
                                 taskDTO.setEndTime(task.getEndTime());
@@ -901,6 +915,8 @@ public class TaskController {
                                         taskDTO.setId(task.getId());
                                         taskDTO.setTitle(task.getTitle());
                                         taskDTO.setContent(task.getDescription());
+                                        taskDTO.setComment(task.getComment());
+                                        taskDTO.setTaskType(task.getTaskType());
                                         taskDTO.setPlacedAt(task.getExecuteDate());
                                 taskDTO.setStartTime(task.getStartTime());
                                 taskDTO.setEndTime(task.getEndTime());
@@ -1144,5 +1160,72 @@ public class TaskController {
                 .modelAttribute("index", "report-systems-page")
                 .build()
         );
+    }
+
+    // ==================== ASSIGNED TASKS PAGES ====================
+
+    @GetMapping("/assign")
+    @PreAuthorize("hasRole('MANAGER')")
+    public Mono<Rendering> assignPage(@AuthenticationPrincipal Implementer user) {
+        return troubleTicketService.getAllCategories().collectList().flatMap(categories -> {
+            List<CategoryDTO> cats = categories.stream()
+                    .map(CategoryDTO::new)
+                    .collect(Collectors.toList());
+            return Mono.just(
+                    Rendering.view("template")
+                            .modelAttribute("title", "Назначить задачу")
+                            .modelAttribute("index", "task-assign-page")
+                            .modelAttribute("categories", cats)
+                            .modelAttribute("currentUser", user)
+                            .build()
+            );
+        });
+    }
+
+    @GetMapping("/assign/new")
+    @PreAuthorize("hasRole('MANAGER')")
+    public Mono<Rendering> assignNewPage(@AuthenticationPrincipal Implementer user) {
+        return troubleTicketService.getAllCategories().collectList().flatMap(categories -> {
+            List<CategoryDTO> cats = categories.stream()
+                    .map(CategoryDTO::new)
+                    .collect(Collectors.toList());
+            return Mono.just(
+                    Rendering.view("template")
+                            .modelAttribute("title", "Новая задача")
+                            .modelAttribute("index", "task-assign-form")
+                            .modelAttribute("categories", cats)
+                            .build()
+            );
+        });
+    }
+
+    @GetMapping("/assigned")
+    public Mono<Rendering> assignedPage(@AuthenticationPrincipal Implementer user) {
+        return Mono.just(
+                Rendering.view("template")
+                        .modelAttribute("title", "Назначенные задачи")
+                        .modelAttribute("index", "task-assigned-page")
+                        .modelAttribute("currentUser", user)
+                        .build()
+        );
+    }
+
+    @GetMapping("/{id}")
+    public Mono<Rendering> taskDetailPage(@PathVariable int id,
+                                           @AuthenticationPrincipal Implementer user) {
+        return taskService.getTaskDetail(id).flatMap(task -> {
+            boolean isInitiator = task.getInitiatorId() == user.getId();
+            boolean isAssignee = task.getImplementerId() == user.getId() && !task.isClosed();
+            return Mono.just(
+                    Rendering.view("template")
+                            .modelAttribute("title", "Задача: " + task.getTitle())
+                            .modelAttribute("index", "task-detail-page")
+                            .modelAttribute("task", task)
+                            .modelAttribute("isInitiator", isInitiator)
+                            .modelAttribute("isAssignee", isAssignee)
+                            .modelAttribute("currentUser", user)
+                            .build()
+            );
+        });
     }
 }

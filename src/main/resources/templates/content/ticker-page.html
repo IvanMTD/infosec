@@ -1,0 +1,124 @@
+<div class="task-wrapper h-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <div class="task-card">
+                    <div class="task-card__header">
+                        <span class="tsk-b1"></span><span class="tsk-b2"></span><span class="tsk-b3"></span><span class="tsk-b4"></span>
+                        <span class="tsk-m1"></span><span class="tsk-m2"></span><span class="tsk-m3"></span><span class="tsk-m4"></span>
+                        <span class="tsk-f1"></span><span class="tsk-f2"></span><span class="tsk-f3"></span><span class="tsk-f4"></span>
+                        <div class="task-card__icon">
+                            <i class="bi bi-broadcast"></i>
+                        </div>
+                        <div>
+                            <div class="task-card__title">Лента безопасности</div>
+                            <div class="task-card__subtitle">Управление уведомлениями бегущей строки (до 10)</div>
+                        </div>
+                    </div>
+
+                    <div class="task-card__body">
+                        <div id="tipsContainer">
+                            <div class="text-center py-3 text-muted">Загрузка...</div>
+                        </div>
+                        <div id="saveError" class="alert alert-danger mt-2" style="display:none"></div>
+                        <div id="saveOk" class="alert alert-success mt-2" style="display:none">Сохранено</div>
+                    </div>
+
+                    <div class="task-card__footer d-flex justify-content-between">
+                        <span class="text-muted small" id="tipCount"></span>
+                        <div>
+                            <button type="button" class="btn btn-outline-smoke btn-sm" onclick="addTip()" id="addBtn">
+                                + Добавить
+                            </button>
+                            <button type="button" class="btn btn-smoke ms-2" onclick="saveTips()">
+                                <i class="bi bi-check-lg"></i> Сохранить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var tips = [];
+
+    function csrfHeaders() {
+        var token = document.querySelector("meta[name='_csrf']").getAttribute("content");
+        var header = document.querySelector("meta[name='_csrf_header']").getAttribute("content");
+        var h = {'Content-Type': 'application/json'};
+        h[header] = token;
+        return h;
+    }
+
+    function loadTips() {
+        fetch('/api/admin/ticker-tips')
+            .then(r => r.json())
+            .then(data => { tips = data; render(); });
+    }
+
+    function render() {
+        var container = document.getElementById('tipsContainer');
+        if (tips.length === 0) {
+            container.innerHTML = '<div class="text-center py-3 text-muted">Нет уведомлений. Нажмите «Добавить».</div>';
+        } else {
+            container.innerHTML = tips.map((t, i) =>
+                '<div class="input-group mb-2">' +
+                '<input type="text" class="form-control tip-input" value="' + escapeHtml(t) + '" data-index="' + i + '" maxlength="200">' +
+                '<button class="btn btn-outline-danger" type="button" onclick="removeTip(' + i + ')">✕</button>' +
+                '</div>'
+            ).join('');
+        }
+        document.getElementById('tipCount').textContent = 'Уведомлений: ' + tips.length + ' / 10';
+        document.getElementById('addBtn').style.display = tips.length >= 10 ? 'none' : '';
+    }
+
+    function addTip() {
+        if (tips.length >= 10) return;
+        tips.push('');
+        render();
+        var inputs = document.querySelectorAll('.tip-input');
+        inputs[inputs.length - 1].focus();
+    }
+
+    function removeTip(index) {
+        tips.splice(index, 1);
+        render();
+    }
+
+    function saveTips() {
+        var inputs = document.querySelectorAll('.tip-input');
+        inputs.forEach(inp => {
+            tips[parseInt(inp.dataset.index)] = inp.value.trim();
+        });
+        tips = tips.filter(t => t.length > 0);
+
+        fetch('/api/admin/ticker-tips', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify(tips)
+        })
+        .then(r => { if (!r.ok) throw new Error('Ошибка'); })
+        .then(() => {
+            document.getElementById('saveOk').style.display = '';
+            document.getElementById('saveError').style.display = 'none';
+            setTimeout(() => document.getElementById('saveOk').style.display = 'none', 2000);
+            loadTips();
+        })
+        .catch(err => {
+            document.getElementById('saveError').textContent = 'Ошибка сохранения: ' + err.message;
+            document.getElementById('saveError').style.display = '';
+        });
+    }
+
+    function escapeHtml(str) {
+        var d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    loadTips();
+</script>

@@ -75,13 +75,18 @@ public class ExcelReportService {
 
     private Mono<List<Task>> loadTasks(LocalDate from, LocalDate to, int userId) {
         if (userId <= 0) {
-            return taskRepository.findAllByExecuteDateBetween(from, to).collectList();
+            return taskRepository.findAllByExecuteDateBetween(from, to)
+                .filter(t -> "FAST_CLOSE".equals(t.getTaskType())
+                        || ("ASSIGNED".equals(t.getTaskType()) && t.isClosed() && !t.isClosedByInitiator()))
+                .collectList();
         } else {
             return taskRepository.findAllByImplementerId(userId)
                 .filter(t -> {
                     LocalDate d = t.getExecuteDate();
                     return d != null && !d.isBefore(from) && !d.isAfter(to);
                 })
+                .filter(t -> "FAST_CLOSE".equals(t.getTaskType())
+                        || ("ASSIGNED".equals(t.getTaskType()) && t.isClosed() && !t.isClosedByInitiator()))
                 .collectList();
         }
     }
@@ -150,7 +155,7 @@ public class ExcelReportService {
             Sheet detail = wb.createSheet("Детализация");
             int dRow = 0;
             Row dHeader = detail.createRow(dRow++);
-            String[] dCols = {"Категория", "Проблема", "Заголовок", "Описание", "Дата выполнения"};
+            String[] dCols = {"Категория", "Проблема", "Заголовок", "Описание", "Отчёт исполнителя", "Дата выполнения"};
             for (int i = 0; i < dCols.length; i++) {
                 Cell c = dHeader.createCell(i); c.setCellValue(dCols[i]); c.setCellStyle(headerStyle);
             }
@@ -165,8 +170,9 @@ public class ExcelReportService {
                 r.createCell(1).setCellValue(troubleName != null ? troubleName : ""); r.getCell(1).setCellStyle(cellStyle);
                 r.createCell(2).setCellValue(task.getTitle() != null ? task.getTitle() : ""); r.getCell(2).setCellStyle(cellStyle);
                 r.createCell(3).setCellValue(task.getDescription() != null ? task.getDescription() : ""); r.getCell(3).setCellStyle(cellStyle);
-                r.createCell(4).setCellValue(task.getExecuteDate() != null ? task.getExecuteDate().format(DATE_FMT) : "");
-                r.getCell(4).setCellStyle(cellStyle);
+                r.createCell(4).setCellValue(task.getComment() != null ? task.getComment() : ""); r.getCell(4).setCellStyle(cellStyle);
+                r.createCell(5).setCellValue(task.getExecuteDate() != null ? task.getExecuteDate().format(DATE_FMT) : "");
+                r.getCell(5).setCellStyle(cellStyle);
             }
             for (int i = 0; i < dCols.length; i++) detail.autoSizeColumn(i);
 

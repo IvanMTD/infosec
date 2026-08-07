@@ -34,6 +34,8 @@ public class TaskDTO {
     private LocalDateTime startTime;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime endTime;
+    private String comment;
+    private String taskType;
 
     public TaskDTO(Task task) {
         setId(task.getId());
@@ -44,6 +46,8 @@ public class TaskDTO {
         setImplementerId(task.getImplementerId());
         setStartTime(task.getStartTime());
         setEndTime(task.getEndTime());
+        setComment(task.getComment());
+        setTaskType(task.getTaskType());
     }
 
     public String getDate(){

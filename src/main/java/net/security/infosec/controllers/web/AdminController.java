@@ -376,4 +376,15 @@ public class AdminController {
                 .build()
         );
     }
+
+    @GetMapping("/ticker")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Rendering> tickerPage() {
+        return Mono.just(
+            Rendering.view("template")
+                .modelAttribute("title", "Лента безопасности")
+                .modelAttribute("index", "ticker-page")
+                .build()
+        );
+    }
 }

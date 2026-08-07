@@ -22,6 +22,7 @@ public class AppSettingsService {
     public static final String LDAP_BASE = "ldap.base";
     public static final String LDAP_BIND_DN = "ldap.bind.dn";
     public static final String LDAP_BIND_PASS = "ldap.bind.pass";
+    public static final String TICKER_TIPS = "security.ticker.tips";
 
     private final AppSettingsRepository repository;
     private final DatabaseClient databaseClient;
@@ -77,5 +78,33 @@ public class AppSettingsService {
                     .fetch().rowsUpdated();
             })
             .then();
+    }
+
+    public Mono<java.util.List<String>> getTickerTips() {
+        return repository.findByKey(TICKER_TIPS)
+            .flatMap(s -> {
+                try {
+                    com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                    com.fasterxml.jackson.core.type.TypeReference<java.util.List<String>> tr = new com.fasterxml.jackson.core.type.TypeReference<>(){};
+                    java.util.List<String> list = mapper.readValue(s.getValue(), tr);
+                    return Mono.just(list);
+                } catch (Exception e) {
+                    return Mono.just(java.util.List.<String>of());
+                }
+            })
+            .defaultIfEmpty(java.util.List.of());
+    }
+
+    public Mono<Void> saveTickerTips(java.util.List<String> tips) {
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            String json = mapper.writeValueAsString(tips);
+            return databaseClient.sql("INSERT INTO app_settings (key, value) VALUES (:key, :value) ON CONFLICT (key) DO UPDATE SET value = :value")
+                .bind("key", TICKER_TIPS)
+                .bind("value", json)
+                .fetch().rowsUpdated().then();
+        } catch (Exception e) {
+            return Mono.error(e);
+        }
     }
 }

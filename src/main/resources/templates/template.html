@@ -69,6 +69,11 @@
         <div class="flex-grow-1" th:insert="~{content/kpi-page}" th:if="${index} == 'kpi-page'"></div>
         <div class="flex-grow-1" th:insert="~{content/report-systems-page}" th:if="${index} == 'report-systems-page'"></div>
         <div class="flex-grow-1" th:insert="~{content/systems-page}" th:if="${index} == 'systems-page'"></div>
+        <div class="flex-grow-1" th:insert="~{content/task-assign-page}" th:if="${index} == 'task-assign-page'"></div>
+        <div class="flex-grow-1" th:insert="~{content/task-assign-form}" th:if="${index} == 'task-assign-form'"></div>
+        <div class="flex-grow-1" th:insert="~{content/task-assigned-page}" th:if="${index} == 'task-assigned-page'"></div>
+        <div class="flex-grow-1" th:insert="~{content/task-detail-page}" th:if="${index} == 'task-detail-page'"></div>
+        <div class="flex-grow-1" th:insert="~{content/ticker-page}" th:if="${index} == 'ticker-page'"></div>
 
         <main th:insert="~{content/testing}" th:if="${index} == 'page-testing'"></main>
 
