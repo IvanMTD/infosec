@@ -1,0 +1,285 @@
+<link rel="stylesheet" th:href="@{/css/stat.css}">
+
+<div class="container-fluid px-4 py-3">
+    <div class="row justify-content-center">
+        <div class="col-12">
+
+            <!-- Filter Bar -->
+            <div class="stat-filter-card">
+                <div class="stat-filter-card__header">
+                    <i class="bi bi-shield-lock stat-filter-card__icon"></i>
+                    <span class="stat-filter-card__title">Хранилище ЭЦП</span>
+                    <span class="stf-b1"></span><span class="stf-b2"></span><span class="stf-b3"></span><span class="stf-b4"></span>
+                    <span class="stf-m1"></span><span class="stf-m2"></span><span class="stf-m3"></span><span class="stf-m4"></span>
+                    <span class="stf-f1"></span><span class="stf-f2"></span><span class="stf-f3"></span><span class="stf-f4"></span>
+                </div>
+                <div class="stat-filter-card__body">
+                    <div class="row g-2 w-100">
+                        <div class="col-12 col-md-3">
+                            <select class="form-select w-100" onchange="location.href='/vault?sort=' + this.value">
+                                <option value="fullName" th:selected="${sort == 'fullName'}">Сортировка: ФИО</option>
+                                <option value="issueDate" th:selected="${sort == 'issueDate'}">Сортировка: дата выдачи</option>
+                                <option value="expirationDate" th:selected="${sort == 'expirationDate'}">Сортировка: дата окончания</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-9 text-end">
+                            <button class="btn btn-smoke" data-bs-toggle="modal" data-bs-target="#addModal">
+                                <i class="bi bi-plus-lg"></i> Добавить ЭЦП
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid -->
+            <div class="row g-3 mt-3">
+                <div class="col-12 text-center text-secondary py-5" th:if="${#lists.isEmpty(certificates)}">
+                    <i class="bi bi-inbox" style="font-size:3rem;"></i>
+                    <p class="mt-2 fs-5">ЭЦП не зарегистрированы</p>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-4" th:each="cert : ${certificates}">
+                    <div class="vault-card h-100 d-flex flex-column">
+                        <div class="vault-card__header">
+                            <span class="stf-b1"></span><span class="stf-b2"></span><span class="stf-b3"></span><span class="stf-b4"></span>
+                            <span class="stf-m1"></span><span class="stf-m2"></span><span class="stf-m3"></span><span class="stf-m4"></span>
+                            <span class="stf-f1"></span><span class="stf-f2"></span><span class="stf-f3"></span><span class="stf-f4"></span>
+                            <i class="bi bi-file-earmark-lock2 vault-card__icon"></i>
+                            <div class="vault-card__title flex-grow-1">
+                                <strong th:text="${cert.fullName}"></strong>
+                                <span class="vault-card__subtitle" th:text="${cert.position}"></span>
+                            </div>
+                            <i class="bi bi-shield-check vault-card__icon"></i>
+                        </div>
+
+                        <div class="vault-card__body flex-grow-1">
+                            <div class="vault-detail" th:if="${cert.organization}">
+                                <span class="vault-detail__label">Организация</span>
+                                <span class="vault-detail__value" th:text="${cert.organization}"></span>
+                            </div>
+                            <div class="vault-detail" th:if="${cert.email}">
+                                <span class="vault-detail__label">Email</span>
+                                <span class="vault-detail__value" th:text="${cert.email}"></span>
+                            </div>
+                            <div class="vault-detail" th:if="${cert.snils}">
+                                <span class="vault-detail__label">СНИЛС</span>
+                                <span class="vault-detail__value" th:text="${cert.snils}"></span>
+                            </div>
+                            <div class="vault-detail" th:if="${cert.ogrn}">
+                                <span class="vault-detail__label">ОГРН</span>
+                                <span class="vault-detail__value" th:text="${cert.ogrn}"></span>
+                            </div>
+                            <div class="vault-detail">
+                                <span class="vault-detail__label">Дата выдачи</span>
+                                <span class="vault-detail__value" th:text="${cert.issueDate}"></span>
+                            </div>
+                            <div class="vault-detail">
+                                <span class="vault-detail__label">Дата окончания</span>
+                                <span class="vault-detail__value" th:text="${cert.expirationDate}"></span>
+                            </div>
+                            <div class="vault-detail" th:if="${cert.issuer}">
+                                <span class="vault-detail__label">Издатель</span>
+                                <span class="vault-detail__value" th:text="${cert.issuer}"></span>
+                            </div>
+                        </div>
+
+                        <div class="vault-card__actions">
+                            <button class="btn btn-smoke btn-sm"
+                                    th:attr="data-id=${cert.id}, data-fullname=${cert.fullName}, onclick=|openDownloadModal(this.dataset.id, this.dataset.fullname)|">
+                                <i class="bi bi-download"></i> Скачать
+                            </button>
+                            <button class="btn btn-sm vault-btn-primary"
+                                    th:attr="data-id=${cert.id}, data-fullname=${cert.fullName}, onclick=|openUpdateModal(this.dataset.id, this.dataset.fullname)|">
+                                <i class="bi bi-arrow-repeat"></i> Обновить
+                            </button>
+                            <button class="btn btn-sm vault-btn-danger"
+                                    th:attr="data-id=${cert.id}, data-fullname=${cert.fullName}, onclick=|openDeleteModal(this.dataset.id, this.dataset.fullname)|">
+                                <i class="bi bi-trash"></i> Удалить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <nav th:if="${totalPages > 1}" class="mt-4">
+                <ul class="pagination pagination-sm justify-content-center">
+                    <li class="page-item" th:classappend="${page == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/vault(page=${page - 1}, sort=${sort})}">&laquo;</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(1, totalPages)}"
+                        th:classappend="${i - 1 == page} ? 'active'">
+                        <a class="page-link" th:href="@{/vault(page=${i - 1}, sort=${sort})}" th:text="${i}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${page + 1 >= totalPages} ? 'disabled'">
+                        <a class="page-link" th:href="@{/vault(page=${page + 1}, sort=${sort})}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+
+        </div>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px; border: 1px solid #d4d4d4;">
+            <div class="modal-header" style="background: linear-gradient(160deg, #0d0d0d 0%, #1a1a1a 50%, #111 100%); color: #e0e0e0; border-radius: 11px 11px 0 0;">
+                <h5 class="modal-title">Добавить ЭЦП</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/vault/add}" method="post" enctype="multipart/form-data" onsubmit="return validateTwoFiles('addPrivateKey', 'addPublicKey')">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Закрытый ключ (.pfx) *</label>
+                        <input type="file" id="addPrivateKey" name="privateKey" class="form-control" accept=".pfx">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Открытый ключ — сертификат (.cer) *</label>
+                        <input type="file" id="addPublicKey" name="publicKey" class="form-control" accept=".cer">
+                    </div>
+                    <small class="text-muted">ФИО, дата выдачи и дата окончания извлекаются из сертификата автоматически.</small>
+                </div>
+                <div class="modal-footer" style="background: #fafafa; border-top: 1px solid #eee;">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-smoke">Загрузить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Update Modal -->
+<div class="modal fade" id="updateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px; border: 1px solid #d4d4d4;">
+            <div class="modal-header" style="background: linear-gradient(160deg, #0d0d0d 0%, #1a1a1a 50%, #111 100%); color: #e0e0e0; border-radius: 11px 11px 0 0;">
+                <h5 class="modal-title">Обновить ЭЦП</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="updateForm" method="post" enctype="multipart/form-data" th:action="@{/vault/update}" onsubmit="return validateTwoFiles('updatePrivateKey', 'updatePublicKey')">
+                <div class="modal-body">
+                    <div class="mb-3 fw-bold" id="updateName"></div>
+                    <div class="mb-3">
+                        <label class="form-label">Новый закрытый ключ (.pfx) *</label>
+                        <input type="file" id="updatePrivateKey" name="privateKey" class="form-control" accept=".pfx">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Новый открытый ключ — сертификат (.cer) *</label>
+                        <input type="file" id="updatePublicKey" name="publicKey" class="form-control" accept=".cer">
+                    </div>
+                    <small class="text-muted">Оба файла обязательны. Старые ключи будут заменены.</small>
+                </div>
+                <div class="modal-footer" style="background: #fafafa; border-top: 1px solid #eee;">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-smoke">Заменить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px; border: 1px solid #d4d4d4;">
+            <div class="modal-header" style="background: linear-gradient(160deg, #0d0d0d 0%, #1a1a1a 50%, #111 100%); color: #e0e0e0; border-radius: 11px 11px 0 0;">
+                <h5 class="modal-title">Удалить ЭЦП</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="deleteForm" method="post" th:action="@{/vault/delete}">
+                <div class="modal-body">
+                    <p class="mb-2"><span class="fw-bold" id="deleteName"></span></p>
+                    <div class="alert alert-danger mb-0">
+                        Будут навсегда удалены и закрытый, и открытый ключ. Действие необратимо.
+                    </div>
+                </div>
+                <div class="modal-footer" style="background: #fafafa; border-top: 1px solid #eee;">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Download Modal -->
+<div class="modal fade" id="downloadModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px; border: 1px solid #d4d4d4;">
+            <div class="modal-header" style="background: linear-gradient(160deg, #0d0d0d 0%, #1a1a1a 50%, #111 100%); color: #e0e0e0; border-radius: 11px 11px 0 0;">
+                <h5 class="modal-title">Скачать ключи</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3 fw-bold" id="downloadName"></div>
+                <div class="d-flex flex-column gap-2">
+                    <a id="downloadPublicLink" class="btn btn-smoke" href="#">
+                        <i class="bi bi-file-earmark-text"></i> Скачать открытый ключ
+                    </a>
+                    <a id="downloadPrivateLink" class="btn btn-smoke" href="#">
+                        <i class="bi bi-key"></i> Скачать закрытый ключ
+                    </a>
+                </div>
+            </div>
+            <div class="modal-footer" style="background: #fafafa; border-top: 1px solid #eee;">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var updateModal, deleteModal, downloadModal;
+
+    function validateTwoFiles(privateInputId, publicInputId) {
+        var privateFile = document.getElementById(privateInputId);
+        var publicFile = document.getElementById(publicInputId);
+        if (!privateFile.files.length || !publicFile.files.length) {
+            alert('Необходимо загрузить оба файла: закрытый и открытый ключ');
+            return false;
+        }
+        if (!privateFile.files[0].name.toLowerCase().endsWith('.pfx')) {
+            alert('Закрытый ключ должен быть в формате .pfx');
+            return false;
+        }
+        if (!publicFile.files[0].name.toLowerCase().endsWith('.cer')) {
+            alert('Открытый ключ должен быть в формате .cer');
+            return false;
+        }
+        return true;
+    }
+
+    function openUpdateModal(id, fullName) {
+        document.getElementById('updateName').textContent = fullName;
+        document.getElementById('updateForm').action = '/vault/update/' + id;
+        document.getElementById('updatePrivateKey').value = '';
+        document.getElementById('updatePublicKey').value = '';
+        if (!updateModal) updateModal = new bootstrap.Modal(document.getElementById('updateModal'));
+        updateModal.show();
+    }
+
+    function openDeleteModal(id, fullName) {
+        document.getElementById('deleteName').textContent = fullName;
+        document.getElementById('deleteForm').action = '/vault/delete/' + id;
+        if (!deleteModal) deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        deleteModal.show();
+    }
+
+    function openDownloadModal(id, fullName) {
+        document.getElementById('downloadName').textContent = fullName;
+        document.getElementById('downloadPublicLink').href = '/vault/download/public/' + id;
+        document.getElementById('downloadPrivateLink').href = '/vault/download/private/' + id;
+        if (!downloadModal) downloadModal = new bootstrap.Modal(document.getElementById('downloadModal'));
+        downloadModal.show();
+    }
+
+    (function () {
+        var params = new URLSearchParams(window.location.search);
+        var error = params.get('error');
+        if (error) {
+            alert(error);
+        }
+    })();
+</script>

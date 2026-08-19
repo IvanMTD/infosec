@@ -17,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.AuthenticationWebFilter;
 import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter;
 
 import java.net.URI;
 
@@ -39,6 +40,7 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.csrfTokenRequestHandler(requestHandler))
                 .addFilterAt(authenticationWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.mode(XFrameOptionsServerHttpHeadersWriter.Mode.SAMEORIGIN)))
                 .authorizeExchange(
                         auth -> auth
                                 .pathMatchers("/favicon.ico","/img/**","/css/**","/js/**","/fw/**","/contacts.xml","/contacts/group/list.xml").permitAll()

@@ -536,3 +536,128 @@
 .stat-accordion .card-text {
     white-space: pre-wrap;
 }
+
+/* ============================================================
+   Vault (ЭЦП) cards
+   ============================================================ */
+.vault-card {
+    background: #fff;
+    border: 1px solid #d4d4d4;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.vault-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+}
+.vault-card__header {
+    position: relative;
+    background: linear-gradient(160deg, #0d0d0d 0%, #1a1a1a 50%, #111 100%);
+    color: #e0e0e0;
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    overflow: hidden;
+}
+.vault-card__icon {
+    position: relative;
+    z-index: 5;
+    font-size: 1.45rem;
+    color: #b7bfc9;
+    text-shadow: 0 0 8px rgba(255,255,255,0.25);
+    flex-shrink: 0;
+}
+.vault-card__title {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+}
+.vault-card__title strong {
+    font-size: 1rem;
+    color: #f2f2f2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.vault-card__subtitle {
+    font-size: 0.74rem;
+    color: #8f8f8f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.vault-card__body {
+    background: #fff;
+    padding: 0.25rem 1.25rem;
+}
+.vault-detail {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px dashed #ececec;
+}
+.vault-detail:last-child {
+    border-bottom: none;
+}
+.vault-detail__label {
+    color: #9a9a9a;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.vault-detail__value {
+    color: #222;
+    font-weight: 500;
+    font-size: 0.84rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.vault-card__actions {
+    background: #fafafa;
+    border-top: 1px solid #eee;
+    padding: 0.6rem 1.25rem;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+.vault-card__actions .btn {
+    font-size: 0.78rem;
+    padding: 0.38rem 0.7rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: all 0.2s ease;
+}
+.vault-btn-primary {
+    background: linear-gradient(180deg, #2f6fb2 0%, #1c4f85 100%);
+    border: 1px solid #2f6fb2;
+    color: #fff;
+}
+.vault-btn-primary:hover {
+    background: linear-gradient(180deg, #3a7fc4 0%, #245c99 100%);
+    border-color: #4a8fd6;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(47,111,178,0.35);
+}
+.vault-btn-danger {
+    background: linear-gradient(180deg, #c0392b 0%, #922b21 100%);
+    border: 1px solid #c0392b;
+    color: #fff;
+}
+.vault-btn-danger:hover {
+    background: linear-gradient(180deg, #d14a3a 0%, #a83427 100%);
+    border-color: #e05b49;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(192,57,43,0.35);
+}
