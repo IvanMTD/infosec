@@ -8,14 +8,17 @@ import net.security.infosec.models.dto.ImplementerDataTransferObject;
 import net.security.infosec.models.dto.TicketDataTransferObject;
 import net.security.infosec.models.dto.TroubleDTO;
 import net.security.infosec.models.entity.DepartmentRole;
+import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.Role;
 import net.security.infosec.models.entity.Trouble;
 import net.security.infosec.services.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.result.view.Rendering;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -48,12 +51,13 @@ public class AdminController {
 
     @GetMapping("/users")
     @PreAuthorize("hasRole('ADMIN')")
-    public Mono<Rendering> usersPage(){
+    public Mono<Rendering> usersPage(@AuthenticationPrincipal Implementer currentUser){
         return Mono.just(
                 Rendering.view("template")
                         .modelAttribute("title","Users page")
                         .modelAttribute("index","users-page")
                         .modelAttribute("users", implementerService.getAll())
+                        .modelAttribute("currentUserId", currentUser.getId())
                         .modelAttribute("implementer", new ImplementerDataTransferObject())
                         .modelAttribute("roles",Role.values())
                         .modelAttribute("departmentRoles", DepartmentRole.values())
@@ -126,6 +130,21 @@ public class AdminController {
         return implementerService.updateImplementer(implementerDTO).flatMap(implementer -> {
             log.info("implementer updated: " + implementer.toString());
             return Mono.just(Rendering.redirectTo("/admin/users").build());
+        });
+    }
+
+    @PostMapping("/user/toggle-block")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Rendering> userToggleBlock(ServerWebExchange exchange, @AuthenticationPrincipal Implementer currentUser){
+        return exchange.getFormData().flatMap(form -> {
+            int id = Integer.parseInt(form.getFirst("id"));
+            boolean enabled = Boolean.parseBoolean(form.getFirst("enabled"));
+            if (id == currentUser.getId()) {
+                return Mono.just(Rendering.redirectTo("/admin/users").build());
+            }
+            return implementerService.setEnabled(id, enabled)
+                    .doOnNext(user -> log.info("Пользователь {} {}", user.getEmail(), enabled ? "разблокирован" : "заблокирован"))
+                    .then(Mono.just(Rendering.redirectTo("/admin/users").build()));
         });
     }
 

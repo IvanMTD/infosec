@@ -27,6 +27,7 @@ public class Implementer implements UserDetails {
     private Role role;
     private DepartmentRole departmentRole;
     private LocalTime workDayEnd;
+    private boolean enabled = true;
 
     public Implementer(ImplementerDataTransferObject dto){
         setEmail(dto.getEmail());
@@ -88,6 +89,6 @@ public class Implementer implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 }

@@ -54,6 +54,13 @@ public class ImplementerService implements ReactiveUserDetailsService {
         return implementerRepository.findById(id).flatMap(implementerRepository::delete);
     }
 
+    public Mono<Implementer> setEnabled(int id, boolean enabled) {
+        return implementerRepository.findById(id).flatMap(user -> {
+            user.setEnabled(enabled);
+            return implementerRepository.save(user);
+        });
+    }
+
     public Mono<Implementer> updateUserPassword(int userId, PasswordDTO passwordDTO) {
         return implementerRepository.findById(userId).flatMap(implementer -> {
             implementer.setPassword(encoder.encode(passwordDTO.getNewPassword()));

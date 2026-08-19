@@ -6,3 +6,36 @@
 .zoom:hover {
     transform: scale(1.01);
 }
+
+/* Колокольчик оповещений в навбаре */
+.notification-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    color: #f5f5f5;
+    font-size: 1.5rem;
+    text-decoration: none;
+    transform-origin: top center;
+    margin-right: 10px;
+    animation: bell-ring 2.2s ease-in-out infinite;
+    transition: color 0.2s;
+}
+.notification-bell:hover {
+    color: #ffd54f;
+}
+.notification-badge {
+    position: absolute;
+    top: -6px;
+    right: -12px;
+    font-size: 12px !important;
+    box-shadow: 0 0 0 2px #212529;
+}
+@keyframes bell-ring {
+    0%, 55%, 100% { transform: rotate(0); }
+    8%   { transform: rotate(18deg); }
+    16%  { transform: rotate(-18deg); }
+    24%  { transform: rotate(13deg); }
+    32%  { transform: rotate(-13deg); }
+    40%  { transform: rotate(7deg); }
+    48%  { transform: rotate(-7deg); }
+}

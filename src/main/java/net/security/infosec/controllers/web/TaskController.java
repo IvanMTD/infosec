@@ -4,8 +4,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.security.infosec.models.dto.*;
+import net.security.infosec.models.entity.Category;
 import net.security.infosec.models.entity.DepartmentRole;
 import net.security.infosec.models.entity.Implementer;
+import net.security.infosec.models.entity.Role;
 import net.security.infosec.models.entity.Task;
 import net.security.infosec.models.entity.Trouble;
 import net.security.infosec.services.ImplementerService;
@@ -45,7 +47,7 @@ public class TaskController {
     @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
     public Mono<Rendering> getInfo(@AuthenticationPrincipal Implementer implementer){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
-        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             ChartDTO chart = new ChartDTO();
             chart.setTitle(category.getName());
             chart.setCId(category.getId());
@@ -66,7 +68,7 @@ public class TaskController {
             return Flux.fromIterable(l);
         }).flatMapSequential(Mono::just);
 
-        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             CategoryDTO categoryDTO = new CategoryDTO();
             categoryDTO.setTitle(category.getName());
             return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -121,7 +123,7 @@ public class TaskController {
     @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
     public Mono<Rendering> getMonth(@AuthenticationPrincipal Implementer implementer){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
-        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             ChartDTO chart = new ChartDTO();
             chart.setTitle(category.getName());
             chart.setCId(category.getId());
@@ -142,7 +144,7 @@ public class TaskController {
             return Flux.fromIterable(l);
         }).flatMapSequential(Mono::just);
 
-        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             CategoryDTO categoryDTO = new CategoryDTO();
             categoryDTO.setTitle(category.getName());
             return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -197,7 +199,7 @@ public class TaskController {
     @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
     public Mono<Rendering> getYear(@AuthenticationPrincipal Implementer implementer){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
-        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             ChartDTO chart = new ChartDTO();
             chart.setTitle(category.getName());
             chart.setCId(category.getId());
@@ -218,7 +220,7 @@ public class TaskController {
             return Flux.fromIterable(l);
         }).flatMapSequential(Mono::just);
 
-        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             CategoryDTO categoryDTO = new CategoryDTO();
             categoryDTO.setTitle(category.getName());
             return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -285,7 +287,7 @@ public class TaskController {
             );
         }
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
-        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             ChartDTO chart = new ChartDTO();
             chart.setTitle(category.getName());
             chart.setCId(category.getId());
@@ -306,7 +308,7 @@ public class TaskController {
             return Flux.fromIterable(l);
         }).flatMapSequential(Mono::just);
 
-        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+        Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
             CategoryDTO categoryDTO = new CategoryDTO();
             categoryDTO.setTitle(category.getName());
             return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -359,11 +361,12 @@ public class TaskController {
 
     @GetMapping("/stat/week/{userId}")
     @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
-    public Mono<Rendering> taskStatWeek(@PathVariable(name = "userId") int userId){
+    public Mono<Rendering> taskStatWeek(@PathVariable(name = "userId") int userId,
+                                        @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         if(userId <= 0) {
             Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0){
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)){
                     ChartDTO chart = new ChartDTO();
                     chart.setTitle(category.getName());
                     chart.setCId(category.getId());
@@ -388,7 +391,7 @@ public class TaskController {
             }).flatMapSequential(Mono::just);
 
             Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     CategoryDTO categoryDTO = new CategoryDTO();
                     categoryDTO.setTitle(category.getName());
                     return implementerService.getAll().collectList().flatMap(implementers -> troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -441,13 +444,13 @@ public class TaskController {
                             .modelAttribute("statistics", statistics)
                             .modelAttribute("taskList", taskService.getWeek())
                             .modelAttribute("dates", new DateDTO())
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
         }else{
-            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 ChartDTO chart = new ChartDTO();
                 chart.setTitle(category.getName());
                 chart.setCId(category.getId());
@@ -468,7 +471,7 @@ public class TaskController {
                 return Flux.fromIterable(l);
             }).flatMapSequential(Mono::just);
 
-            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 CategoryDTO categoryDTO = new CategoryDTO();
                 categoryDTO.setTitle(category.getName());
                 return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -512,8 +515,8 @@ public class TaskController {
                             .modelAttribute("statistics",statistics)
                             .modelAttribute("taskList", implementerService.getUserById(userId).flatMapMany(implementer -> taskService.getImplementerTasksForWeek(implementer)))
                             .modelAttribute("dates", new DateDTO())
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
@@ -523,11 +526,12 @@ public class TaskController {
 
     @GetMapping("/stat/month/{userId}")
     @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
-    public Mono<Rendering> taskStatMonth(@PathVariable(name = "userId") int userId){
+    public Mono<Rendering> taskStatMonth(@PathVariable(name = "userId") int userId,
+                                         @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         if(userId <= 0) {
             Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     ChartDTO chart = new ChartDTO();
                     chart.setTitle(category.getName());
                     chart.setCId(category.getId());
@@ -552,7 +556,7 @@ public class TaskController {
             }).flatMapSequential(Mono::just);
 
             Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     CategoryDTO categoryDTO = new CategoryDTO();
                     categoryDTO.setTitle(category.getName());
                     return implementerService.getAll().collectList().flatMap(implementers -> troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -605,13 +609,13 @@ public class TaskController {
                             .modelAttribute("statistics", statistics)
                             .modelAttribute("taskList", taskService.getMonth())
                             .modelAttribute("dates", new DateDTO())
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
         }else{
-            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 ChartDTO chart = new ChartDTO();
                 chart.setTitle(category.getName());
                 chart.setCId(category.getId());
@@ -632,7 +636,7 @@ public class TaskController {
                 return Flux.fromIterable(l);
             }).flatMapSequential(Mono::just);
 
-            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 CategoryDTO categoryDTO = new CategoryDTO();
                 categoryDTO.setTitle(category.getName());
                 return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -676,8 +680,8 @@ public class TaskController {
                             .modelAttribute("statistics",statistics)
                             .modelAttribute("taskList", implementerService.getUserById(userId).flatMapMany(implementer -> taskService.getImplementerTasksForMonth(implementer)))
                             .modelAttribute("dates", new DateDTO())
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
@@ -687,11 +691,12 @@ public class TaskController {
 
     @GetMapping("/stat/year/{userId}")
     @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
-    public Mono<Rendering> taskStatYear(@PathVariable(name = "userId") int userId){
+    public Mono<Rendering> taskStatYear(@PathVariable(name = "userId") int userId,
+                                        @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         if(userId <= 0) {
             Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     ChartDTO chart = new ChartDTO();
                     chart.setTitle(category.getName());
                     chart.setCId(category.getId());
@@ -716,7 +721,7 @@ public class TaskController {
             }).flatMapSequential(Mono::just);
 
             Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     CategoryDTO categoryDTO = new CategoryDTO();
                     categoryDTO.setTitle(category.getName());
                     return implementerService.getAll().collectList().flatMap(implementers -> troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -769,13 +774,13 @@ public class TaskController {
                             .modelAttribute("statistics", statistics)
                             .modelAttribute("taskList", taskService.getYear())
                             .modelAttribute("dates", new DateDTO())
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
         }else{
-            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 ChartDTO chart = new ChartDTO();
                 chart.setTitle(category.getName());
                 chart.setCId(category.getId());
@@ -796,7 +801,7 @@ public class TaskController {
                 return Flux.fromIterable(l);
             }).flatMapSequential(Mono::just);
 
-            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 CategoryDTO categoryDTO = new CategoryDTO();
                 categoryDTO.setTitle(category.getName());
                 return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -840,8 +845,8 @@ public class TaskController {
                             .modelAttribute("statistics",statistics)
                             .modelAttribute("taskList", implementerService.getUserById(userId).flatMapMany(implementer -> taskService.getImplementerTasksForYear(implementer)))
                             .modelAttribute("dates", new DateDTO())
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
@@ -851,7 +856,8 @@ public class TaskController {
 
     @PostMapping("/stat/date/{userId}")
     @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
-    public Mono<Rendering> viewStatFromDate(@PathVariable(name = "userId") int userId, @ModelAttribute(name = "dates") @Valid DateDTO dateDTO, Errors errors){
+    public Mono<Rendering> viewStatFromDate(@PathVariable(name = "userId") int userId, @ModelAttribute(name = "dates") @Valid DateDTO dateDTO, Errors errors,
+                                            @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         if(userId <= 0) {
 
@@ -864,15 +870,15 @@ public class TaskController {
                                 .modelAttribute("statistics", Flux.empty())
                                 .modelAttribute("taskList", Flux.empty())
                                 .modelAttribute("dates", dateDTO)
-                                .modelAttribute("users", implementerService.getAll())
-                                .modelAttribute("departmentRoles", DepartmentRole.values())
+                                .modelAttribute("users", visibleUsers(currentUser))
+                                .modelAttribute("departmentRoles", visibleRoles(currentUser))
                                 .modelAttribute("userId",userId)
                                 .build()
                 );
             }
 
             Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     ChartDTO chart = new ChartDTO();
                     chart.setTitle(category.getName());
                     chart.setCId(category.getId());
@@ -897,7 +903,7 @@ public class TaskController {
             }).flatMapSequential(Mono::just);
 
             Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole().getType() == userId || userId == 0) {
+                if(canViewCategory(currentUser, category) && (category.getDepartmentRole().getType() == userId || userId == 0)) {
                     CategoryDTO categoryDTO = new CategoryDTO();
                     categoryDTO.setTitle(category.getName());
                     return implementerService.getAll().collectList().flatMap(implementers -> troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -950,8 +956,8 @@ public class TaskController {
                             .modelAttribute("statistics", statistics)
                             .modelAttribute("taskList", taskService.getFromDate(dateDTO))
                             .modelAttribute("dates", dateDTO)
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
@@ -966,14 +972,14 @@ public class TaskController {
                                 .modelAttribute("statistics",Flux.empty())
                                 .modelAttribute("taskList", Flux.empty())
                                 .modelAttribute("dates", dateDTO)
-                                .modelAttribute("users", implementerService.getAll())
-                                .modelAttribute("departmentRoles", DepartmentRole.values())
+                                .modelAttribute("users", visibleUsers(currentUser))
+                                .modelAttribute("departmentRoles", visibleRoles(currentUser))
                                 .modelAttribute("userId",userId)
                                 .build()
                 );
             }
 
-            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 ChartDTO chart = new ChartDTO();
                 chart.setTitle(category.getName());
                 chart.setCId(category.getId());
@@ -994,7 +1000,7 @@ public class TaskController {
                 return Flux.fromIterable(l);
             }).flatMapSequential(Mono::just);
 
-            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().flatMap(category -> {
+            Flux<CategoryDTO> statistics = troubleTicketService.getAllCategories().filter(category -> canViewCategory(currentUser, category)).flatMap(category -> {
                 CategoryDTO categoryDTO = new CategoryDTO();
                 categoryDTO.setTitle(category.getName());
                 return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(troubles -> {
@@ -1038,8 +1044,8 @@ public class TaskController {
                             .modelAttribute("statistics",statistics)
                             .modelAttribute("taskList", implementerService.getUserById(userId).flatMapMany(implementer -> taskService.getImplementerTasksForDates(implementer, dateDTO)))
                             .modelAttribute("dates", dateDTO)
-                            .modelAttribute("users", implementerService.getAll())
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("users", visibleUsers(currentUser))
+                            .modelAttribute("departmentRoles", visibleRoles(currentUser))
                             .modelAttribute("userId",userId)
                             .build()
             );
@@ -1145,7 +1151,7 @@ public class TaskController {
                 Rendering.view("template")
                         .modelAttribute("title","KPI — Загруженность")
                         .modelAttribute("index","kpi-page")
-                        .modelAttribute("departmentRoles", DepartmentRole.values())
+                        .modelAttribute("departmentRoles", visibleRoles(user))
                         .modelAttribute("currentUser", user)
                         .build()
         );
@@ -1227,5 +1233,29 @@ public class TaskController {
                             .build()
             );
         });
+    }
+
+    private boolean canViewCategory(Implementer user, Category category) {
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.DIRECTOR) {
+            return true;
+        }
+        return category.getDepartmentRole() == user.getDepartmentRole();
+    }
+
+    private Flux<Implementer> visibleUsers(Implementer user) {
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.DIRECTOR) {
+            return implementerService.getAll();
+        }
+        return implementerService.getAll().filter(i -> i.getDepartmentRole() == user.getDepartmentRole());
+    }
+
+    private List<DepartmentRole> visibleRoles(Implementer user) {
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.DIRECTOR) {
+            return List.of(DepartmentRole.values());
+        }
+        if (user.getDepartmentRole() == DepartmentRole.ALL) {
+            return List.of(DepartmentRole.ALL);
+        }
+        return List.of(DepartmentRole.ALL, user.getDepartmentRole());
     }
 }

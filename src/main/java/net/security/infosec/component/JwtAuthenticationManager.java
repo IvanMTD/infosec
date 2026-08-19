@@ -6,6 +6,7 @@ import net.security.infosec.utils.JWT;
 import net.security.infosec.utils.NamingUtil;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.ReactiveAuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -36,13 +37,18 @@ public class JwtAuthenticationManager implements ReactiveAuthenticationManager {
                 String tokenSignature = jwt.getDigitalSignatureFromToken(accessToken);
                 if(tokenSignature != null && tokenSignature.equals(userAgent)){
                     return userService.findByUsername(jwt.getUsernameFromToken(accessToken))
-                            .flatMap(user -> Mono.just(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities())));
+                            .flatMap(user -> user.isEnabled()
+                                    ? Mono.just(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()))
+                                    : Mono.error(new DisabledException("Пользователь заблокирован")));
                 }
                 // сигнатура не совпадает — токен украден? fallback к refresh
             }
 
             if(jwt.validateToken(refreshToken)){
                 return userService.findByUsername(jwt.getUsernameFromToken(refreshToken)).flatMap(user -> {
+                    if (!user.isEnabled()) {
+                        return Mono.error(new DisabledException("Пользователь заблокирован"));
+                    }
                     String username = user.getUsername();
                     String newAccessToken = jwt.generateAccessToken(username, userAgent);
                     String newRefreshToken = jwt.generateRefreshToken(username, userAgent);
@@ -71,6 +77,9 @@ public class JwtAuthenticationManager implements ReactiveAuthenticationManager {
             String username = authentication.getPrincipal().toString();
             String password = authentication.getCredentials().toString();
             return userService.findByUsername(username).flatMap(user -> {
+                if(!user.isEnabled()){
+                    return Mono.error(new DisabledException("Пользователь заблокирован"));
+                }
                 if(encoder.matches(password, user.getPassword())){
                     return Mono.just(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
                 } else{

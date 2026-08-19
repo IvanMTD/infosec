@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.DepartmentRole;
 import net.security.infosec.models.entity.Role;
+import net.security.infosec.repositories.TaskRepository;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.reactive.result.view.CsrfRequestDataValueProcessor;
 import org.springframework.security.web.server.csrf.CsrfToken;
@@ -17,6 +18,8 @@ import java.time.LocalDate;
 @ControllerAdvice
 @RequiredArgsConstructor
 public class SecurityControllerAdvice {
+    private final TaskRepository taskRepository;
+
     @ModelAttribute
     Mono<CsrfToken> csrfToken(ServerWebExchange exchange) {
         Mono<CsrfToken> csrfToken = exchange.getAttribute(CsrfToken.class.getName());
@@ -135,5 +138,19 @@ public class SecurityControllerAdvice {
             return Mono.just(true);
         }
         return Mono.just(false);
+    }
+
+    @ModelAttribute(name = "unacceptedTasks")
+    public Mono<Integer> unacceptedTasks(@AuthenticationPrincipal Implementer implementer){
+        if(implementer == null){
+            return Mono.just(0);
+        }
+        return taskRepository.findAllByImplementerId(implementer.getId())
+                .filter(task -> "ASSIGNED".equals(task.getTaskType())
+                        && !task.isAccepted()
+                        && !task.isClosed()
+                        && !task.isClosedByInitiator())
+                .count()
+                .map(Long::intValue);
     }
 }
