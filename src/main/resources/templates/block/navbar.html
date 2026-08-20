@@ -71,10 +71,30 @@
             </ul>
 
             <!-- Колокольчик -->
-            <a th:if="${unacceptedTasks > 0}" th:href="@{/task/assigned}" class="notification-bell" title="Назначенные задачи">
-                <i class="bi bi-bell-fill"></i>
-                <span class="badge rounded-pill bg-danger notification-badge" th:text="${unacceptedTasks}"></span>
-            </a>
+            <div class="dropdown" th:if="${unacceptedTasks + expiringEcpCount + dueSoonTaskCount + overdueTaskCount > 0}">
+                <a href="#" class="notification-bell" data-bs-toggle="dropdown" role="button" title="Уведомления">
+                    <i class="bi bi-bell-fill"></i>
+                    <span class="badge rounded-pill bg-danger notification-badge" th:text="${unacceptedTasks + expiringEcpCount + dueSoonTaskCount + overdueTaskCount}"></span>
+                </a>
+                <div class="dropdown-menu dropdown-menu-end p-2 notification-menu">
+                    <a class="notification-card" th:href="@{/vault}" th:if="${expiringEcpCount > 0}">
+                        <i class="bi bi-shield-exclamation text-danger"></i>
+                        <span>Внимание! <strong th:text="${expiringEcpCount}"></strong> ЭЦП скоро прекратят своё действие!</span>
+                    </a>
+                    <a class="notification-card" th:href="@{/task/assigned}" th:if="${unacceptedTasks > 0}">
+                        <i class="bi bi-check2-square text-primary"></i>
+                        <span>У вас <strong th:text="${unacceptedTasks}"></strong> назначенных задач</span>
+                    </a>
+                    <a class="notification-card" th:href="@{/task/assigned}" th:if="${dueSoonTaskCount > 0}">
+                        <i class="bi bi-clock text-warning"></i>
+                        <span>Срок сегодня/завтра у <strong th:text="${dueSoonTaskCount}"></strong> задач</span>
+                    </a>
+                    <a class="notification-card" th:href="@{/task/assigned}" th:if="${overdueTaskCount > 0}">
+                        <i class="bi bi-exclamation-triangle text-danger"></i>
+                        <span>Просрочено <strong th:text="${overdueTaskCount}"></strong> задач</span>
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 </div>

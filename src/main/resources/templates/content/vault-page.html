@@ -39,7 +39,8 @@
                 </div>
 
                 <div class="col-12 col-md-6 col-xl-4" th:each="cert : ${certificates}">
-                    <div class="vault-card h-100 d-flex flex-column">
+                    <div class="vault-card h-100 d-flex flex-column"
+                         th:classappend="${cert.expirationDate != null and !cert.expirationDate.isAfter(T(java.time.LocalDate).now().plusDays(30))} ? 'vault-card--expiring'">
                         <div class="vault-card__header">
                             <span class="stf-b1"></span><span class="stf-b2"></span><span class="stf-b3"></span><span class="stf-b4"></span>
                             <span class="stf-m1"></span><span class="stf-m2"></span><span class="stf-m3"></span><span class="stf-m4"></span>

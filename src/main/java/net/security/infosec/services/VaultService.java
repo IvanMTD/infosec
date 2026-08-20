@@ -12,6 +12,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.multipart.FilePart;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -35,17 +36,18 @@ public class VaultService {
     private final MinioService minioService;
 
     public Mono<VaultPage> getPage(int page, int size, String sort) {
-        return repository.findAll()
-                .collectList()
-                .map(all -> {
-                    all.sort(comparatorFor(sort));
-                    int total = all.size();
-                    int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
-                    int from = Math.max(0, Math.min(page * size, total));
-                    int to = Math.min(from + size, total);
-                    List<EcpCertificate> content = all.subList(from, to);
-                    return new VaultPage(content, page, totalPages, total);
-                });
+        return deleteExpired()
+                .then(repository.findAll()
+                        .collectList()
+                        .map(all -> {
+                            all.sort(comparatorFor(sort));
+                            int total = all.size();
+                            int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
+                            int from = Math.max(0, Math.min(page * size, total));
+                            int to = Math.min(from + size, total);
+                            List<EcpCertificate> content = all.subList(from, to);
+                            return new VaultPage(content, page, totalPages, total);
+                        }));
     }
 
     public Mono<EcpCertificate> create(FilePart privateKey, FilePart publicKey) {
@@ -225,5 +227,41 @@ public class VaultService {
             case "expirationDate" -> Comparator.comparing(EcpCertificate::getExpirationDate);
             default -> Comparator.comparing(EcpCertificate::getFullName, String.CASE_INSENSITIVE_ORDER);
         };
+    }
+
+    public Mono<Long> countExpiring() {
+        LocalDate threshold = LocalDate.now().plusDays(30);
+        return deleteExpired()
+                .then(repository.findAll()
+                        .filter(cert -> cert.getExpirationDate() != null && !cert.getExpirationDate().isAfter(threshold))
+                        .count());
+    }
+
+    public Mono<Void> deleteExpired() {
+        LocalDate today = LocalDate.now();
+        return repository.findAll()
+                .filter(cert -> cert.getExpirationDate() != null && cert.getExpirationDate().isBefore(today))
+                .collectList()
+                .flatMap(expired -> Flux.fromIterable(expired)
+                        .flatMap(cert -> {
+                            String privatePath = cert.getPrivateKeyPath();
+                            String publicPath = cert.getPublicKeyPath();
+                            return Mono.fromRunnable(() -> {
+                                        minioService.deleteFile(privatePath);
+                                        minioService.deleteFile(publicPath);
+                                    })
+                                    .subscribeOn(Schedulers.boundedElastic())
+                                    .then(repository.deleteById(cert.getId()))
+                                    .doOnSuccess(v -> log.info("ЭЦП удалена (истёк срок): {} ({})", cert.getFullName(), cert.getId()));
+                        })
+                        .then());
+    }
+
+    @Scheduled(cron = "0 0 3 * * *")
+    public void scheduleDeleteExpired() {
+        deleteExpired().subscribe(
+                null,
+                e -> log.error("Ошибка автоудаления истёкших ЭЦП", e)
+        );
     }
 }

@@ -46,7 +46,7 @@ import javax.net.ssl.*;
 public class RssService {
 
     // URL RSS-ленты ФСТЭК (Федеральная служба по техническому и экспортному контролю)
-    private static final String RSS_URL = "https://pm.gov.ru/ubi/vul/rss";
+    private static final String RSS_URL = "https://fstec.ru/rss-lenta?format=feed&type=rss";
 
     // ═══════════════════════════════════════════════════════════════
     // ОБХОД СЕРТИФИКАТА SSL
@@ -135,7 +135,7 @@ public class RssService {
 
                 // User-Agent: некоторые серверы блокируют запросы без User-Agent,
                 // принимая их за ботов. Притворяемся обычным браузером.
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
 
                 // Шаг 2: читаем ответ сервера как поток байтов
                 // try-with-resources — поток автоматически закроется после блока
@@ -153,7 +153,7 @@ public class RssService {
                     var nodeList = doc.getElementsByTagName("item");
 
                     // Шаг 5: обходим каждый <item> и извлекаем данные
-                    for (int i = 0; i < nodeList.getLength(); i++) {
+                    for (int i = 0; i < nodeList.getLength() && i < 20; i++) {
                         // Приводим Node к Element для удобной работы с дочерними тегами
                         var element = (org.w3c.dom.Element) nodeList.item(i);
 

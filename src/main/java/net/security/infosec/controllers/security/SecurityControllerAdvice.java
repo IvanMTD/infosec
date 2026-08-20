@@ -1,10 +1,12 @@
 package net.security.infosec.controllers.security;
 
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.DepartmentRole;
 import net.security.infosec.models.entity.Role;
 import net.security.infosec.repositories.TaskRepository;
+import net.security.infosec.services.VaultService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.reactive.result.view.CsrfRequestDataValueProcessor;
 import org.springframework.security.web.server.csrf.CsrfToken;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class SecurityControllerAdvice {
     private final TaskRepository taskRepository;
+    private final VaultService vaultService;
 
     @ModelAttribute
     Mono<CsrfToken> csrfToken(ServerWebExchange exchange) {
@@ -150,6 +153,45 @@ public class SecurityControllerAdvice {
                         && !task.isAccepted()
                         && !task.isClosed()
                         && !task.isClosedByInitiator())
+                .count()
+                .map(Long::intValue);
+    }
+
+    @ModelAttribute(name = "expiringEcpCount")
+    public Mono<Integer> expiringEcpCount(){
+        return vaultService.countExpiring().map(Long::intValue);
+    }
+
+    @ModelAttribute(name = "dueSoonTaskCount")
+    public Mono<Integer> dueSoonTaskCount(@AuthenticationPrincipal Implementer implementer){
+        if(implementer == null){
+            return Mono.just(0);
+        }
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        return taskRepository.findAllByImplementerId(implementer.getId())
+                .filter(task -> "ASSIGNED".equals(task.getTaskType())
+                        && !task.isClosed()
+                        && !task.isClosedByInitiator()
+                        && task.getDeadline() != null
+                        && !task.getDeadline().isBefore(today)
+                        && !task.getDeadline().isAfter(tomorrow))
+                .count()
+                .map(Long::intValue);
+    }
+
+    @ModelAttribute(name = "overdueTaskCount")
+    public Mono<Integer> overdueTaskCount(@AuthenticationPrincipal Implementer implementer){
+        if(implementer == null){
+            return Mono.just(0);
+        }
+        LocalDate today = LocalDate.now();
+        return taskRepository.findAllByImplementerId(implementer.getId())
+                .filter(task -> "ASSIGNED".equals(task.getTaskType())
+                        && !task.isClosed()
+                        && !task.isClosedByInitiator()
+                        && task.getDeadline() != null
+                        && task.getDeadline().isBefore(today))
                 .count()
                 .map(Long::intValue);
     }

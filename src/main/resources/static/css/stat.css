@@ -552,6 +552,13 @@
     transform: translateY(-4px);
     box-shadow: 0 12px 30px rgba(0,0,0,0.12);
 }
+.vault-card--expiring {
+    border-color: #c0392b;
+    box-shadow: 0 2px 16px rgba(192, 57, 43, 0.18), 0 0 0 1px rgba(192, 57, 43, 0.35);
+}
+.vault-card--expiring:hover {
+    box-shadow: 0 12px 30px rgba(192, 57, 43, 0.30);
+}
 .vault-card__header {
     position: relative;
     background: linear-gradient(160deg, #0d0d0d 0%, #1a1a1a 50%, #111 100%);
