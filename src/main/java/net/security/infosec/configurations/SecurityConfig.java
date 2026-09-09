@@ -7,6 +7,7 @@ import net.security.infosec.component.JwtAuthenticationSuccessHandler;
 import net.security.infosec.component.JwtLogoutSuccessHandler;
 import net.security.infosec.services.ImplementerService;
 import net.security.infosec.utils.JWT;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
@@ -30,6 +31,10 @@ public class SecurityConfig {
     private final ImplementerService implementerService;
     private final JWT jwt;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.cookie.secure:true}")
+    private boolean cookieSecure;
+
     @Bean
     public SecurityWebFilterChain filterChain(ServerHttpSecurity http){
         ServerCsrfTokenRequestAttributeHandler requestHandler = new ServerCsrfTokenRequestAttributeHandler();
@@ -57,17 +62,17 @@ public class SecurityConfig {
 
     @Bean
     public JwtAuthenticationManager authenticationManager() {
-        return new JwtAuthenticationManager(jwt, implementerService, passwordEncoder);
+        return new JwtAuthenticationManager(jwt, implementerService, passwordEncoder, cookieSecure);
     }
 
     @Bean
     public JwtAuthenticationSuccessHandler authenticationSuccessHandler(){
-        return new JwtAuthenticationSuccessHandler(jwt);
+        return new JwtAuthenticationSuccessHandler(jwt, cookieSecure);
     }
 
     @Bean
     public JwtLogoutSuccessHandler logoutSuccessHandler(){
-        JwtLogoutSuccessHandler logoutSuccessHandler = new JwtLogoutSuccessHandler();
+        JwtLogoutSuccessHandler logoutSuccessHandler = new JwtLogoutSuccessHandler(cookieSecure);
         logoutSuccessHandler.setLogoutSuccessUrl(URI.create("/"));
         return logoutSuccessHandler;
     }

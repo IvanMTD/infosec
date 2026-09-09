@@ -9,20 +9,26 @@ import org.springframework.security.web.server.authentication.logout.RedirectSer
 import reactor.core.publisher.Mono;
 
 public class JwtLogoutSuccessHandler extends RedirectServerLogoutSuccessHandler {
+    private final boolean cookieSecure;
+
+    public JwtLogoutSuccessHandler(boolean cookieSecure) {
+        this.cookieSecure = cookieSecure;
+    }
+
     @Override
     public Mono<Void> onLogoutSuccess(WebFilterExchange webFilterExchange, Authentication authentication) {
         ServerHttpResponse response = webFilterExchange.getExchange().getResponse();
 
         response.addCookie(ResponseCookie.from(NamingUtil.getInstance().getAccessName(), "")
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .path("/")
                 .maxAge(0)
                 .build());
         response.addCookie(ResponseCookie.from(NamingUtil.getInstance().getRefreshName(), "")
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .path("/")
                 .maxAge(0)

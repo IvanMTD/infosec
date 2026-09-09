@@ -18,6 +18,7 @@ import java.time.Duration;
 public class JwtAuthenticationSuccessHandler implements ServerAuthenticationSuccessHandler {
 
     private final JWT jwt;
+    private final boolean cookieSecure;
 
     @Override
     public Mono<Void> onAuthenticationSuccess(WebFilterExchange webFilterExchange, Authentication authentication) {
@@ -29,14 +30,14 @@ public class JwtAuthenticationSuccessHandler implements ServerAuthenticationSucc
 
         ResponseCookie accessCookie = ResponseCookie.from(NamingUtil.getInstance().getAccessName(), accessToken)
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .maxAge(Duration.ofHours(1))
                 .path("/")
                 .build();
         ResponseCookie refreshCookie = ResponseCookie.from(NamingUtil.getInstance().getRefreshName(), refreshToken)
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .maxAge(Duration.ofDays(1))
                 .path("/")

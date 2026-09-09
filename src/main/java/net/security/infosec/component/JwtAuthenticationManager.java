@@ -22,6 +22,7 @@ public class JwtAuthenticationManager implements ReactiveAuthenticationManager {
     private final JWT jwt;
     private final ImplementerService userService;
     private final PasswordEncoder encoder;
+    private final boolean cookieSecure;
 
     @Override
     public Mono<Authentication> authenticate(Authentication authentication) {
@@ -54,14 +55,14 @@ public class JwtAuthenticationManager implements ReactiveAuthenticationManager {
                     String newRefreshToken = jwt.generateRefreshToken(username, userAgent);
                     ResponseCookie accessCookie = ResponseCookie.from(NamingUtil.getInstance().getAccessName(), newAccessToken)
                             .httpOnly(true)
-                            .secure(true)
+                            .secure(cookieSecure)
                             .sameSite("Strict")
                             .maxAge(Duration.ofHours(1))
                             .path("/")
                             .build();
                     ResponseCookie refreshCookie = ResponseCookie.from(NamingUtil.getInstance().getRefreshName(), newRefreshToken)
                             .httpOnly(true)
-                            .secure(true)
+                            .secure(cookieSecure)
                             .sameSite("Strict")
                             .maxAge(Duration.ofDays(1))
                             .path("/")
