@@ -11,7 +11,7 @@ x-app-environment: &app-env
   APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
 
 x-app: &app
-  build: .
+  image: infosec:latest
   networks:
     - infosec-network
   restart: unless-stopped

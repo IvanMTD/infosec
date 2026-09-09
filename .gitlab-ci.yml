@@ -1,0 +1,29 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_HOST: unix:///var/run/docker.sock
+
+build:
+  stage: build
+  script:
+    - docker build -t infosec:latest .
+  only:
+    - master
+
+deploy:
+  stage: deploy
+  script:
+    # Принудительно удаляем старые контейнеры приложения и nginx (форс-пересоздание с новым образом и конфигом).
+    # postgres-infosec и minio-infosec НЕ трогаем — там данные.
+    - docker rm -f app-infosec-1 app-infosec-2 app-infosec-3 nginx-infosec || true
+    # Запускаем/обновляем стек (до 3 попыток с паузой)
+    - |
+      for i in 1 2 3; do
+        docker compose up -d && break
+        echo "Attempt $i failed, retrying in 3 seconds..."
+        sleep 3
+      done
+  only:
+    - master
