@@ -7,7 +7,7 @@ create table implementer(
     lastname text,
     office_position text,
     role text,
-    departmentRole text,
+    department_role text,
     task_ids integer[]
 );
 
