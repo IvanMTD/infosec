@@ -11,7 +11,6 @@ import net.security.infosec.repositories.EmployeeRepository;
 import org.springframework.ldap.core.AttributesMapper;
 import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import javax.naming.NamingException;
@@ -43,9 +42,8 @@ public class LdapSyncService {
     }
 
     /**
-     * Автоматическая синхронизация раз в час.
+     * Плановая синхронизация с AD (вызывается планировщиком InfosecScheduler).
      */
-    @Scheduled(cron = "0 0 * * * *")
     public void scheduledSync() {
         Boolean enabled = appSettingsService.isLdapSyncEnabled().block();
         if (enabled == null || !enabled) {

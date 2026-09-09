@@ -12,7 +12,6 @@ import org.apache.commons.io.FilenameUtils;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.multipart.FilePart;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -255,13 +254,5 @@ public class VaultService {
                                     .doOnSuccess(v -> log.info("ЭЦП удалена (истёк срок): {} ({})", cert.getFullName(), cert.getId()));
                         })
                         .then());
-    }
-
-    @Scheduled(cron = "0 0 3 * * *")
-    public void scheduleDeleteExpired() {
-        deleteExpired().subscribe(
-                null,
-                e -> log.error("Ошибка автоудаления истёкших ЭЦП", e)
-        );
     }
 }

@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class TaskService {
-    private static final long WORK_MINUTES_PER_DAY = 7 * 60; // 8-часовой день минус 1 час обеда
+    private static final long WORK_MINUTES_PER_DAY = 9 * 60; // 9-часовой рабочий день (9:00–18:00)
 
     private final TaskRepository taskRepository;
     private final ImplementerRepository implementerRepository;
@@ -266,7 +266,7 @@ public class TaskService {
                         LocalTime workDayEnd = implementer.getWorkDayEnd() != null
                             ? implementer.getWorkDayEnd()
                             : LocalTime.of(18, 0);
-                        LocalTime workDayStart = workDayEnd.minusHours(7);
+                        LocalTime workDayStart = workDayEnd.minusHours(9);
 
                         return troubleRepository.findById(task.getTroubleId())
                             .defaultIfEmpty(new net.security.infosec.models.entity.Trouble())

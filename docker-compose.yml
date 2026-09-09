@@ -1,52 +1,107 @@
-version: '3.8'
+x-app-environment: &app-env
+  DB_URL: postgres-infosec:5432/infosec
+  DB_USERNAME: ${DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET}
+  MINIO_URL: http://minio-infosec:9000
+  MINIO_USERNAME: ${MINIO_ROOT_USER}
+  MINIO_PASSWORD: ${MINIO_ROOT_PASSWORD}
+
+x-app: &app
+  build: .
+  depends_on:
+    postgres-infosec:
+      condition: service_healthy
+    minio-infosec:
+      condition: service_healthy
+  networks:
+    - infosec-network
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+    interval: 15s
+    timeout: 5s
+    retries: 10
+    start_period: 60s
 
 services:
-  postgres:
+  postgres-infosec:
     image: postgres:16-alpine
-    container_name: infosec-db
+    container_name: postgres-infosec
     environment:
       POSTGRES_DB: infosec
       POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
-      - infosec:/var/lib/postgresql/data
+      - infosec_pgdata:/var/lib/postgresql/data
     networks:
-      - internal
+      - infosec-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     restart: unless-stopped
 
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: infosec-app
-    depends_on:
-      postgres:
-        condition: service_healthy
+  minio-infosec:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: minio-infosec
+    command: server /data --console-address ":9001"
     environment:
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_URL: postgres:5432/infosec
-      JWT_SECRET: ${JWT_SECRET}
-    ports:
-      - "8001:8080"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - infosec_miniodata:/data
     networks:
-      - internal
+      - infosec-network
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/health || exit 1"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 40s
+      retries: 10
+    restart: unless-stopped
+
+  app-infosec-1:
+    <<: *app
+    container_name: app-infosec-1
+    environment:
+      <<: *app-env
+      APP_SCHEDULER_ENABLED: "true"
+
+  app-infosec-2:
+    <<: *app
+    container_name: app-infosec-2
+    environment:
+      <<: *app-env
+      APP_SCHEDULER_ENABLED: "false"
+
+  app-infosec-3:
+    <<: *app
+    container_name: app-infosec-3
+    environment:
+      <<: *app-env
+      APP_SCHEDULER_ENABLED: "false"
+
+  nginx-infosec:
+    image: nginx:1.27-alpine
+    container_name: nginx-infosec
+    ports:
+      - "8085:8085"
+      - "9001:9001"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app-infosec-1
+      - app-infosec-2
+      - app-infosec-3
+    networks:
+      - infosec-network
     restart: unless-stopped
 
 networks:
-  internal:
+  infosec-network:
     driver: bridge
 
 volumes:
-  infosec:
+  infosec_pgdata:
+  infosec_miniodata:

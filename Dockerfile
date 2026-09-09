@@ -42,7 +42,9 @@ RUN ./mvnw clean package -DskipTests -q
 
 FROM eclipse-temurin:17-jre-jammy AS runner
 WORKDIR /app
-RUN groupadd -r spring && useradd -r -g spring spring
+RUN groupadd -r spring && useradd -r -g spring spring \
+    && apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 USER spring:spring
 COPY --from=builder /app/target/*.jar app.jar
 EXPOSE 8080
