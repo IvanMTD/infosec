@@ -107,7 +107,7 @@ public class DocumentService {
     }
 
     public boolean canCreate(Implementer user) {
-        return user.getRole() == Role.ADMIN || user.getRole() == Role.MANAGER;
+        return user.getRole() == Role.ADMIN || user.getRole().isManager();
     }
 
     // ==== folders ====
@@ -247,7 +247,7 @@ public class DocumentService {
         return switch (node.getVisibility()) {
             case COMMON -> true;
             case PRIVATE -> node.getCreatorId() == user.getId();
-            case MANAGER -> user.getRole() == Role.MANAGER || user.getRole() == Role.ADMIN;
+            case MANAGER -> user.getRole().isManager() || user.getRole() == Role.ADMIN;
         };
     }
 
@@ -258,7 +258,7 @@ public class DocumentService {
         if (node.getCreatorId() == user.getId()) {
             return true;
         }
-        return user.getRole() == Role.MANAGER
+        return user.getRole().isManager()
                 && orgTreeCache.canViewContent(user, node.getOrgUnitId())
                 && node.getVisibility() != DocumentVisibility.PRIVATE;
     }
@@ -270,7 +270,7 @@ public class DocumentService {
         if (file.getCreatorId() == user.getId()) {
             return true;
         }
-        return user.getRole() == Role.MANAGER
+        return user.getRole().isManager()
                 && orgTreeCache.canViewContent(user, node.getOrgUnitId())
                 && node.getVisibility() != DocumentVisibility.PRIVATE;
     }

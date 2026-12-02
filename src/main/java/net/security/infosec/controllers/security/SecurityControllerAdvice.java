@@ -80,14 +80,14 @@ public class SecurityControllerAdvice {
     @ModelAttribute(name = "manager")
     public Mono<Boolean> isManager(@AuthenticationPrincipal Implementer implementer){
         if(implementer != null){
-            if(implementer.getRole().equals(Role.MANAGER)){
-                return Mono.just(true);
-            }else{
-                return Mono.just(false);
-            }
-        }else{
-            return Mono.just(false);
+            return Mono.just(implementer.getRole().isManager());
         }
+        return Mono.just(false);
+    }
+
+    @ModelAttribute(name = "kepAdmin")
+    public Mono<Boolean> isKepAdmin(@AuthenticationPrincipal Implementer implementer){
+        return Mono.just(implementer != null && implementer.getRole() == Role.MANAGER_ADN_KEP);
     }
 
     @ModelAttribute(name = "worker")

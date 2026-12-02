@@ -37,7 +37,7 @@
                     <a href="#" class="nav-link link-light dropdown-toggle" data-bs-toggle="dropdown" role="button">Файлы</a>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" th:href="@{/documents}">Документы</a></li>
-                        <li th:if="${admin or manager}"><a class="dropdown-item" th:href="@{/vault}">ЭЦП (подписи)</a></li>
+                        <li th:if="${admin or kepAdmin}"><a class="dropdown-item" th:href="@{/vault}">ЭЦП (подписи)</a></li>
                     </ul>
                 </li>
 

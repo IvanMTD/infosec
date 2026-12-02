@@ -76,8 +76,14 @@ public class OrgTreeCache implements ApplicationListener<ApplicationReadyEvent> 
         if (role == Role.DIRECTOR) {
             return new OrgScope(true, true, false, Set.of(), Set.of(), Set.of(), own);
         }
-        if (role == Role.GUIDE_ADMIN || own == null) {
+        if (role == Role.GUIDE_ADMIN) {
             return new OrgScope(false, false, false, Set.of(), Set.of(), Set.of(), own);
+        }
+        if (own == null) {
+            if (role == Role.MANAGER_ADN_KEP) {
+                return new OrgScope(false, false, true, Set.of(), Set.of(), Set.of(), null);
+            }
+            return new OrgScope(false, false, false, Set.of(), Set.of(), Set.of(), null);
         }
 
         Set<Long> ancestors = new HashSet<>();
@@ -91,14 +97,17 @@ public class OrgTreeCache implements ApplicationListener<ApplicationReadyEvent> 
             }
         }
 
-        boolean manager = role == Role.MANAGER;
+        boolean manager = role.isManager();
         Set<Long> content = new HashSet<>(ancestors);
         Set<Long> people = new HashSet<>();
         Set<Long> ecp = new HashSet<>();
         if (manager) {
             content.addAll(descendants);
             people.addAll(descendants);
-            ecp.add(own.getId());
+            // Новый роль-флаг ЭЦП: видит и обслуживает все сертификаты.
+            if (role == Role.MANAGER_ADN_KEP) {
+                return new OrgScope(false, false, true, content, people, Set.of(), own);
+            }
         } else {
             people.add(own.getId());
         }

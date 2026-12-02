@@ -53,9 +53,6 @@ public class VaultService {
     }
 
     public Mono<EcpCertificate> create(FilePart privateKey, FilePart publicKey, Long orgUnitId) {
-        if (orgUnitId == null) {
-            return Mono.error(new IllegalArgumentException("Пользователь не привязан к подразделению"));
-        }
         if (isBlank(privateKey) || isBlank(publicKey)) {
             return Mono.error(new IllegalArgumentException("Необходимо загрузить оба файла: закрытый и открытый ключ"));
         }

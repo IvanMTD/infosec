@@ -486,7 +486,7 @@ public class ApiController {
     }
 
     @GetMapping("/tasks/initiated")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
     public Flux<AssignedTaskDTO> getInitiatedTasks(
             @AuthenticationPrincipal Implementer currentUser,
             @RequestParam(defaultValue = "false") boolean closed,
@@ -506,7 +506,7 @@ public class ApiController {
     }
 
     @PostMapping("/tasks")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
     public Flux<AssignedTaskDTO> createTask(@AuthenticationPrincipal Implementer currentUser,
                                              @RequestBody CreateTaskRequest request) {
         return taskService.createAssignedTask(request, currentUser.getId());
@@ -526,7 +526,7 @@ public class ApiController {
     }
 
     @GetMapping("/tasks/available-implementers")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
     public Flux<ImplementerDataTransferObject> getAvailableImplementers(@AuthenticationPrincipal Implementer currentUser) {
         return taskService.getAvailableImplementers(currentUser.getId())
                 .map(ImplementerDataTransferObject::new);
@@ -539,7 +539,7 @@ public class ApiController {
     }
 
     @GetMapping("/tasks/assignees")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
     public Flux<ImplementerDataTransferObject> getAssignees(@AuthenticationPrincipal Implementer currentUser) {
         return taskService.getAssigneesForInitiatedTasks(currentUser.getId())
                 .map(ImplementerDataTransferObject::new);

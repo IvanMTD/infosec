@@ -1093,7 +1093,7 @@ public class TaskController {
     }
 
     @GetMapping("/{tid}/edit")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> taskEditPage(@PathVariable int tid,
                                         @AuthenticationPrincipal Implementer user){
         return Mono.just(
@@ -1154,7 +1154,7 @@ public class TaskController {
     }
 
     @GetMapping("/kpi")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> kpiPage(@AuthenticationPrincipal Implementer user){
         return Mono.just(
                 Rendering.view("template")
@@ -1180,7 +1180,7 @@ public class TaskController {
     // ==================== ASSIGNED TASKS PAGES ====================
 
     @GetMapping("/assign")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> assignPage(@AuthenticationPrincipal Implementer user) {
         return troubleTicketService.getAllCategories()
                 .filter(category -> orgTreeCache.canViewContent(user, category.getOrgUnitId()))
@@ -1200,7 +1200,7 @@ public class TaskController {
     }
 
     @GetMapping("/assign/new")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> assignNewPage(@AuthenticationPrincipal Implementer user) {
         return troubleTicketService.getAllCategories()
                 .filter(category -> orgTreeCache.canViewContent(user, category.getOrgUnitId()))
