@@ -39,6 +39,7 @@ public class Employee {
     private String position;
     private long departmentId;
     private long divisionId;
+    private Long orgUnitId;
 
     @NotBlank(message = "Не может быть пустым")
     private String cabinet;
@@ -62,6 +63,7 @@ public class Employee {
         setPosition(employee.getPosition());
         setDepartmentId(employee.getDepartmentId());
         setDivisionId(employee.getDivisionId());
+        setOrgUnitId(employee.getOrgUnitId());
         setCabinet(employee.getCabinet());
         setAddress(employee.getAddress());
         setPhone(employee.getPhone());
@@ -91,7 +93,21 @@ public class Employee {
     }
 
     public String getFullName(){
-        return lastname + " " + name + " " + middleName;
+        StringBuilder builder = new StringBuilder();
+        appendPart(builder, lastname);
+        appendPart(builder, name);
+        appendPart(builder, middleName);
+        return builder.toString();
+    }
+
+    private void appendPart(StringBuilder builder, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        if (builder.length() > 0) {
+            builder.append(' ');
+        }
+        builder.append(value.trim());
     }
 
     public void update(Employee employee) {
@@ -105,12 +121,8 @@ public class Employee {
         setPersonalPhone(employee.getPersonalPhone());
         setEmail(employee.getEmail());
         setNumber(employee.getNumber());
-        if(employee.getDivisionId() != 0){
-            setDepartmentId(0);
-            setDivisionId(employee.getDivisionId());
-        }else{
-            setDepartmentId(employee.getDepartmentId());
-            setDivisionId(0);
-        }
+        setOrgUnitId(employee.getOrgUnitId());
+        setDepartmentId(0);
+        setDivisionId(0);
     }
 }

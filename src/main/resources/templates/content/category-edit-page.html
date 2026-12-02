@@ -21,9 +21,11 @@
                     </li>
                     <li class="list-group-item">
                         <div class="input-group">
-                            <span class="input-group-text">Служба</span>
-                            <select class="form-select" th:field="*{departmentRole}">
-                                <option th:each="departmentRole : ${departmentRoles}" th:value="${departmentRole}" th:text="${departmentRole.getTitle()}"></option>
+                            <span class="input-group-text">Подразделение</span>
+                            <select class="form-select" th:field="*{orgUnitId}">
+                                <option value="">Все</option>
+                                <option th:each="u : ${orgUnits}" th:value="${u.id}"
+                                        th:text="${#strings.repeat('— ', u.depth) + u.title}"></option>
                             </select>
                         </div>
                     </li>

@@ -6,6 +6,8 @@ import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.DepartmentRole;
 import net.security.infosec.models.entity.Role;
 import net.security.infosec.repositories.TaskRepository;
+import net.security.infosec.services.OrgTreeCache;
+import net.security.infosec.services.AccountMergeAuditService;
 import net.security.infosec.services.VaultService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.reactive.result.view.CsrfRequestDataValueProcessor;
@@ -22,6 +24,8 @@ import java.time.LocalDate;
 public class SecurityControllerAdvice {
     private final TaskRepository taskRepository;
     private final VaultService vaultService;
+    private final OrgTreeCache orgTreeCache;
+    private final AccountMergeAuditService accountMergeAuditService;
 
     @ModelAttribute
     Mono<CsrfToken> csrfToken(ServerWebExchange exchange) {
@@ -117,13 +121,16 @@ public class SecurityControllerAdvice {
         return Mono.just(LocalDate.now().getYear());
     }
 
-    @ModelAttribute(name = "dRole")
-    public Mono<String> dRole(@AuthenticationPrincipal Implementer implementer){
+    @ModelAttribute(name = "serviceTitle")
+    public Mono<String> serviceTitle(@AuthenticationPrincipal Implementer implementer){
         if(implementer == null){
-            return Mono.just("");
-        }else{
-            return Mono.just(implementer.getDepartmentRole().toString());
+            return Mono.just("Система безопасности");
         }
+        String title = orgTreeCache.title(implementer.getOrgUnitId());
+        if(title == null || title.isBlank()){
+            return Mono.just("Мониторинг");
+        }
+        return Mono.just(title);
     }
 
     @ModelAttribute(name = "workDayEnd")
@@ -137,7 +144,7 @@ public class SecurityControllerAdvice {
 
     @ModelAttribute(name = "isIB")
     public Mono<Boolean> isIB(@AuthenticationPrincipal Implementer implementer){
-        if(implementer != null && implementer.getDepartmentRole() == DepartmentRole.IB){
+        if(implementer != null && orgTreeCache.isSecurityUnit(implementer.getOrgUnitId())){
             return Mono.just(true);
         }
         return Mono.just(false);
@@ -157,9 +164,20 @@ public class SecurityControllerAdvice {
                 .map(Long::intValue);
     }
 
+    @ModelAttribute(name = "ldapMergeCount")
+    public Mono<Integer> ldapMergeCount(@AuthenticationPrincipal Implementer implementer){
+        if (implementer == null || implementer.getRole() != Role.ADMIN) {
+            return Mono.just(0);
+        }
+        return accountMergeAuditService.countUnresolved().map(Long::intValue);
+    }
+
     @ModelAttribute(name = "expiringEcpCount")
-    public Mono<Integer> expiringEcpCount(){
-        return vaultService.countExpiring().map(Long::intValue);
+    public Mono<Integer> expiringEcpCount(@AuthenticationPrincipal Implementer implementer){
+        if (implementer == null) {
+            return Mono.just(0);
+        }
+        return vaultService.countExpiring(implementer).map(Long::intValue);
     }
 
     @ModelAttribute(name = "dueSoonTaskCount")

@@ -38,6 +38,7 @@ public class ImplementerDataTransferObject {
     private String officePosition;
     private Role role;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     private LocalTime workDayEnd;
 
     public ImplementerDataTransferObject(Implementer implementer) {
@@ -49,6 +50,7 @@ public class ImplementerDataTransferObject {
         setOfficePosition(implementer.getOfficePosition());
         setRole(implementer.getRole());
         setDepartmentRole(implementer.getDepartmentRole());
+        setOrgUnitId(implementer.getOrgUnitId());
         setWorkDayEnd(implementer.getWorkDayEnd());
     }
 

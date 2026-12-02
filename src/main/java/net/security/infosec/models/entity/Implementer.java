@@ -4,11 +4,13 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import net.security.infosec.models.dto.ImplementerDataTransferObject;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.data.relational.core.mapping.Table;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -26,8 +28,16 @@ public class Implementer implements UserDetails {
     private String officePosition;
     private Role role;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
+    private String authSource = "LOCAL";
+    private String ldapDn;
+    private String ldapLogin;
+    private LocalDateTime ldapLinkedAt;
     private LocalTime workDayEnd;
     private boolean enabled = true;
+
+    @Transient
+    private String orgUnitTitle;
 
     public Implementer(ImplementerDataTransferObject dto){
         setEmail(dto.getEmail());
@@ -38,6 +48,7 @@ public class Implementer implements UserDetails {
         setOfficePosition(dto.getOfficePosition());
         setRole(dto.getRole());
         setDepartmentRole(dto.getDepartmentRole());
+        setOrgUnitId(dto.getOrgUnitId());
         setWorkDayEnd(dto.getWorkDayEnd());
     }
 
@@ -48,6 +59,7 @@ public class Implementer implements UserDetails {
         setOfficePosition(implementerDTO.getOfficePosition());
         setRole(implementerDTO.getRole());
         setDepartmentRole(implementerDTO.getDepartmentRole());
+        setOrgUnitId(implementerDTO.getOrgUnitId());
         setWorkDayEnd(implementerDTO.getWorkDayEnd());
         return this;
     }

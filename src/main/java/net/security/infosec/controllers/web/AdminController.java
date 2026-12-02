@@ -37,6 +37,9 @@ public class AdminController {
     private final DepartmentService departmentService;
     private final DivisionService divisionService;
     private final EmployeeService employeeService;
+    private final OrgUnitService orgUnitService;
+    private final OrgTreeCache orgTreeCache;
+    private final AccountMergeAuditService accountMergeAuditService;
 
     @GetMapping()
     @PreAuthorize("hasRole('ADMIN')")
@@ -61,6 +64,9 @@ public class AdminController {
                         .modelAttribute("implementer", new ImplementerDataTransferObject())
                         .modelAttribute("roles",Role.values())
                         .modelAttribute("departmentRoles", DepartmentRole.values())
+                        .modelAttribute("orgUnitList", orgUnitService.findAll())
+                        .modelAttribute("mergeAudits", accountMergeAuditService.unresolved().collectList())
+                        .modelAttribute("mergeAuditHistory", accountMergeAuditService.history().collectList())
                         .build()
         );
     }
@@ -89,6 +95,7 @@ public class AdminController {
                             .modelAttribute("users", implementerService.getAll())
                             .modelAttribute("implementer", implementer)
                             .modelAttribute("roles",Role.values())
+                            .modelAttribute("orgUnitList", orgUnitService.findAll())
                             .build()
             );
         }
@@ -109,6 +116,7 @@ public class AdminController {
                         .modelAttribute("implementer", implementerService.getUserDtoById(id))
                         .modelAttribute("roles", Role.values())
                         .modelAttribute("departments", DepartmentRole.values())
+                        .modelAttribute("orgUnitList", orgUnitService.findAll())
                         .build()
         );
     }
@@ -124,6 +132,7 @@ public class AdminController {
                             .modelAttribute("implementer", implementerDTO)
                             .modelAttribute("roles", Role.values())
                             .modelAttribute("departments", DepartmentRole.values())
+                            .modelAttribute("orgUnitList", orgUnitService.findAll())
                             .build()
             );
         }
@@ -131,6 +140,13 @@ public class AdminController {
             log.info("implementer updated: " + implementer.toString());
             return Mono.just(Rendering.redirectTo("/admin/users").build());
         });
+    }
+
+    @GetMapping("/user/merge-audit/resolve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Rendering> resolveMergeAudit(@RequestParam(name = "id") long id) {
+        return accountMergeAuditService.resolve(id)
+                .then(Mono.just(Rendering.redirectTo("/admin/users").build()));
     }
 
     @PostMapping("/user/toggle-block")
@@ -163,7 +179,7 @@ public class AdminController {
             categoryDTO.setId(category.getId());
             categoryDTO.setTitle(category.getName());
             categoryDTO.setDescription(category.getDescription());
-            categoryDTO.setDepartmentRole(category.getDepartmentRole());
+            categoryDTO.setOrgUnitId(category.getOrgUnitId());
             return troubleTicketService.getTroublesByCategoryId(category.getId()).collectList().flatMap(tl -> {
                 List<TroubleDTO> troubleDTOList = new ArrayList<>();
                 for(Trouble trouble : tl){
@@ -171,7 +187,7 @@ public class AdminController {
                     troubleDTO.setId(trouble.getId());
                     troubleDTO.setTitle(trouble.getName());
                     troubleDTO.setDescription(trouble.getDescription());
-                    troubleDTO.setDepartmentRole(trouble.getDepartmentRole());
+                    troubleDTO.setOrgUnitId(trouble.getOrgUnitId());
                     troubleDTOList.add(troubleDTO);
                 }
                 categoryDTO.setTroubles(troubleDTOList);
@@ -189,7 +205,19 @@ public class AdminController {
                         .modelAttribute("categories", categoryFlux)
                         .modelAttribute("ticket", new TicketDataTransferObject())
                         .modelAttribute("categories2", troubleTicketService.getAllCategories())
-                        .modelAttribute("departmentRoles", DepartmentRole.values())
+                        .modelAttribute("orgUnits", orgUnitService.findAll())
+                        .modelAttribute("unitTitles", orgTreeCache.titles())
+                        .build()
+        );
+    }
+
+    @GetMapping("/settings")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Rendering> settingsPage(){
+        return Mono.just(
+                Rendering.view("template")
+                        .modelAttribute("title","Настройки")
+                        .modelAttribute("index","admin-settings-page")
                         .build()
         );
     }
@@ -250,6 +278,7 @@ public class AdminController {
                         .modelAttribute("title","Category registration")
                         .modelAttribute("index","category-reg-page")
                         .modelAttribute("ticket", new TicketDataTransferObject())
+                        .modelAttribute("orgUnits", orgUnitService.findAll())
                         .build()
         );
     }
@@ -263,6 +292,7 @@ public class AdminController {
                             .modelAttribute("title","Category registration")
                             .modelAttribute("index","category-reg-page")
                             .modelAttribute("ticket", ticket)
+                            .modelAttribute("orgUnits", orgUnitService.findAll())
                             .build()
             );
         }
@@ -279,7 +309,7 @@ public class AdminController {
                 Rendering.view("template")
                         .modelAttribute("title","Category edit page")
                         .modelAttribute("index","category-edit-page")
-                        .modelAttribute("departmentRoles", DepartmentRole.values())
+                        .modelAttribute("orgUnits", orgUnitService.findAll())
                         .modelAttribute("ticket", troubleTicketService.getCategoryDTOById(id))
                         .build()
         );
@@ -293,7 +323,7 @@ public class AdminController {
                     Rendering.view("template")
                             .modelAttribute("title","Category edit page")
                             .modelAttribute("index","category-edit-page")
-                            .modelAttribute("departmentRoles", DepartmentRole.values())
+                            .modelAttribute("orgUnits", orgUnitService.findAll())
                             .modelAttribute("ticket", ticketDTO)
                             .build()
             );

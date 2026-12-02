@@ -18,6 +18,7 @@ public class TicketDataTransferObject {
     @NotBlank(message = "not empty")
     private String description;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     private int categoryId;
 
     public TicketDataTransferObject(Category category) {
@@ -25,6 +26,7 @@ public class TicketDataTransferObject {
         setName(category.getName());
         setDescription(category.getDescription());
         setDepartmentRole(category.getDepartmentRole());
+        setOrgUnitId(category.getOrgUnitId());
     }
 
     public TicketDataTransferObject(Trouble trouble) {
@@ -33,5 +35,6 @@ public class TicketDataTransferObject {
         setDescription(trouble.getDescription());
         setCategoryId(trouble.getCategoryId());
         setDepartmentRole(trouble.getDepartmentRole());
+        setOrgUnitId(trouble.getOrgUnitId());
     }
 }

@@ -1,6 +1,7 @@
 package net.security.infosec.configurations;
 
 import lombok.RequiredArgsConstructor;
+import net.security.infosec.component.AppAuthenticationManager;
 import net.security.infosec.component.JwtAuthenticationConverter;
 import net.security.infosec.component.JwtAuthenticationManager;
 import net.security.infosec.component.JwtAuthenticationSuccessHandler;
@@ -31,6 +32,7 @@ public class SecurityConfig {
     private final ImplementerService implementerService;
     private final JWT jwt;
     private final PasswordEncoder passwordEncoder;
+    private final AppAuthenticationManager appAuthenticationManager;
 
     @Value("${app.cookie.secure:true}")
     private boolean cookieSecure;
@@ -55,7 +57,10 @@ public class SecurityConfig {
                                 .pathMatchers("/login","/guide/list","/api/**").permitAll()
                                 .anyExchange().authenticated()
                 )
-                .formLogin(loginSpec -> loginSpec.loginPage("/login").authenticationSuccessHandler(authenticationSuccessHandler()))
+                .formLogin(loginSpec -> loginSpec
+                        .loginPage("/login")
+                        .authenticationManager(appAuthenticationManager)
+                        .authenticationSuccessHandler(authenticationSuccessHandler()))
                 .logout(logoutSpec -> logoutSpec.logoutSuccessHandler(logoutSuccessHandler()))
                 .build();
     }

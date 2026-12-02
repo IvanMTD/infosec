@@ -27,4 +27,6 @@ public interface EmployeeRepository extends R2dbcRepository<Employee,Long> {
     Mono<Employee> findByLastnameIgnoreCaseAndNameIgnoreCaseAndMiddleNameIgnoreCase(String lastname, String name, String middleName);
 
     Flux<Employee> findByEmailIgnoreCase(String email);
+
+    Flux<Employee> findByOrgUnitId(Long orgUnitId);
 }

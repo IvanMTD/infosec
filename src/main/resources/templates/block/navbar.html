@@ -37,7 +37,7 @@
                     <a href="#" class="nav-link link-light dropdown-toggle" data-bs-toggle="dropdown" role="button">Файлы</a>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" th:href="@{/documents}">Документы</a></li>
-                        <li th:if="${admin or (manager and isIB)}"><a class="dropdown-item" th:href="@{/vault}">ЭЦП (подписи)</a></li>
+                        <li th:if="${admin or manager}"><a class="dropdown-item" th:href="@{/vault}">ЭЦП (подписи)</a></li>
                     </ul>
                 </li>
 
@@ -49,16 +49,21 @@
             <ul class="nav">
 
                 <!-- Администрирование -->
-                <li class="nav-item dropdown" th:if="${admin or gAdmin or isIB}">
+                <li class="nav-item dropdown" th:if="${admin or gAdmin or (manager and isIB)}">
                     <a href="#" class="nav-link link-light dropdown-toggle" data-bs-toggle="dropdown" role="button">Администрирование</a>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/users}">Пользователи</a></li>
+                        <li th:if="${admin}">
+                            <a class="dropdown-item" th:href="@{/admin/users}">
+                                Пользователи
+                                <span class="badge bg-warning text-dark" th:if="${ldapMergeCount > 0}" th:text="${ldapMergeCount}"></span>
+                            </a>
+                        </li>
                         <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/works}">Разделы заявок</a></li>
                         <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/ticker}">Лента безопасности</a></li>
-                        <li th:if="${admin or isIB}"><a class="dropdown-item" th:href="@{/admin/systems}">Системы</a></li>
+                        <li th:if="${admin}"><a class="dropdown-item" th:href="@{/admin/settings}">Настройки</a></li>
+                        <li th:if="${admin or (manager and isIB)}"><a class="dropdown-item" th:href="@{/admin/systems}">Системы</a></li>
                         <li th:if="${admin or gAdmin}"><hr class="dropdown-divider"></li>
-                        <li th:if="${admin or gAdmin}"><a class="dropdown-item" th:href="@{/admin/departments}">Департаменты</a></li>
-                        <li th:if="${admin or gAdmin}"><a class="dropdown-item" th:href="@{/admin/divisions}">Подразделения</a></li>
+                        <li th:if="${admin or gAdmin}"><a class="dropdown-item" th:href="@{/guide/list}">Структура</a></li>
                         <li th:if="${admin or gAdmin}"><a class="dropdown-item" th:href="@{/admin/employees}">Сотрудники</a></li>
                     </ul>
                 </li>

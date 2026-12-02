@@ -6,6 +6,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import reactor.core.publisher.Mono;
 
 public interface ImplementerRepository extends ReactiveCrudRepository<Implementer,Integer> {
-    //Mono<Implementer> findByEmail(String email);
-    Mono<UserDetails> findByEmail(String email);
+    Mono<Implementer> findByEmail(String email);
+
+    Mono<Implementer> findByEmailIgnoreCase(String email);
+
+    reactor.core.publisher.Flux<Implementer> findByOrgUnitId(Long orgUnitId);
 }

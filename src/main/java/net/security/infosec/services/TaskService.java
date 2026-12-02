@@ -29,6 +29,7 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ImplementerRepository implementerRepository;
     private final TroubleRepository troubleRepository;
+    private final OrgTreeCache orgTreeCache;
 
     public Mono<Task> saveTask(TaskDataTransferObject dto){
         return taskRepository.save(new Task(dto));
@@ -236,7 +237,7 @@ public class TaskService {
     }
 
     /* ==================== KPI ==================== */
-    public Flux<KpiEntry> getKpiData(String departmentRole, int employeeId, LocalDate from, LocalDate to) {
+    public Flux<KpiEntry> getKpiData(Implementer currentUser, Long unitId, int employeeId, LocalDate from, LocalDate to) {
         return taskRepository.findAll()
             .filter(t -> "FAST_CLOSE".equals(t.getTaskType())
                     || ("ASSIGNED".equals(t.getTaskType()) && t.isClosed() && !t.isClosedByInitiator()))
@@ -257,11 +258,11 @@ public class TaskService {
 
                 return implementerRepository.findById(task.getImplementerId())
                     .flatMapMany(implementer -> {
-                        // фильтр по departmentRole
-                        if (departmentRole != null && !"ALL".equals(departmentRole)) {
-                            if (!departmentRole.equals(implementer.getDepartmentRole().name())) {
-                                return Flux.empty();
-                            }
+                        if (!orgTreeCache.canViewContent(currentUser, implementer.getOrgUnitId())) {
+                            return Flux.empty();
+                        }
+                        if (unitId != null && !unitId.equals(implementer.getOrgUnitId())) {
+                            return Flux.empty();
                         }
                         LocalTime workDayEnd = implementer.getWorkDayEnd() != null
                             ? implementer.getWorkDayEnd()
@@ -417,7 +418,7 @@ public class TaskService {
         return implementerRepository.findById(currentUserId).flatMapMany(currentUser ->
                 implementerRepository.findAll()
                         .filter(impl -> impl.getId() != currentUserId)
-                        .filter(impl -> impl.getDepartmentRole() == currentUser.getDepartmentRole())
+                        .filter(impl -> orgTreeCache.canViewPeople(currentUser, impl.getOrgUnitId()))
         );
     }
 

@@ -7,6 +7,7 @@ import net.security.infosec.models.entity.DocumentNode;
 import net.security.infosec.models.entity.DocumentVisibility;
 import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.services.DocumentService;
+import net.security.infosec.services.OrgTreeCache;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -41,6 +42,7 @@ import java.util.UUID;
 @RequestMapping("/documents")
 public class DocumentController {
     private final DocumentService documentService;
+    private final OrgTreeCache orgTreeCache;
 
     @GetMapping
     @PreAuthorize("@securityCheck.canAccessDocuments(principal)")
@@ -67,6 +69,7 @@ public class DocumentController {
                         .modelAttribute("currentId", node)
                         .modelAttribute("sort", sort)
                         .modelAttribute("canCreate", documentService.canCreate(user))
+                        .modelAttribute("unitTitles", orgTreeCache.titles())
                         .build());
     }
 

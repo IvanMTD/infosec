@@ -12,7 +12,7 @@
                 <div class="row w-100 g-2">
                     <div th:if="${currentUser.getRole().name() == 'ADMIN'}" class="col form-floating">
                         <select class="form-select w-100" id="kpi-dept">
-                            <option th:each="dr : ${departmentRoles}" th:text="${dr.getTitle()}" th:value="${dr.name()}"></option>
+                            <option th:each="u : ${orgUnits}" th:text="${u.title}" th:value="${u.id}"></option>
                         </select>
                         <label for="kpi-dept" class="ms-2">Служба</label>
                     </div>
@@ -51,7 +51,7 @@
 </div>
 
 <script th:inline="javascript">
-    var currentUserDept = [[${currentUser.getDepartmentRole().name()}]];
+    var currentUserUnit = [[${currentUser.getOrgUnitId() != null ? currentUser.getOrgUnitId() : 0}]];
     var isAdmin = [[${currentUser.getRole().name() == 'ADMIN' ? true : false}]];
 
     var chartLoad = null;
@@ -66,7 +66,7 @@
             loadEmployees();
         } else {
             document.getElementById('kpi-employee').innerHTML = '<option value="0">Все</option>';
-            loadEmployeesForRole(currentUserDept);
+            loadEmployeesForRole(currentUserUnit);
         }
         loadKpi();
     });
@@ -83,13 +83,13 @@
     }
 
     function loadEmployees(){
-        var dept = isAdmin ? document.getElementById('kpi-dept').value : currentUserDept;
-        loadEmployeesForRole(dept);
+        var unitId = isAdmin ? document.getElementById('kpi-dept').value : currentUserUnit;
+        loadEmployeesForRole(unitId);
     }
 
-    function loadEmployeesForRole(dept){
+    function loadEmployeesForRole(unitId){
         $.ajax({
-            url:'/api/search/implementers?role=' + dept,
+            url:'/api/search/implementers?unitId=' + unitId,
             type:'get',
             success:function(data){
                 var html = '<option value="0">Все</option>';
@@ -109,14 +109,14 @@
     }
 
     function loadKpi(){
-        var dept = isAdmin ? document.getElementById('kpi-dept').value : currentUserDept;
+        var unitId = isAdmin ? document.getElementById('kpi-dept').value : currentUserUnit;
         var empId = document.getElementById('kpi-employee').value;
         var dates = getDates();
 
         $.ajax({
             url:'/api/kpi/data',
             type:'get',
-            data:{ dept: dept, empId: empId, from: dates.from, to: dates.to },
+            data:{ unitId: unitId, empId: empId, from: dates.from, to: dates.to },
             success:function(data){
                 drawChartLoad(data);
                 drawChartDaily(data);

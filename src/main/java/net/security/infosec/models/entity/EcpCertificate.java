@@ -15,6 +15,7 @@ import java.util.UUID;
 public class EcpCertificate {
     @Id
     private UUID id;
+    private Long orgUnitId;
     private String fullName;
     private String surname;
     private String givenName;

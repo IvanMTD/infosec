@@ -14,6 +14,7 @@ import net.security.infosec.repositories.DivisionRepository;
 import net.security.infosec.repositories.EmployeeJobSystemRepository;
 import net.security.infosec.repositories.EmployeeRepository;
 import net.security.infosec.repositories.JobSystemRepository;
+import net.security.infosec.repositories.OrgUnitRepository;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -33,7 +34,7 @@ public class JobSystemService {
     private final JobSystemRepository repository;
     private final EmployeeJobSystemRepository empSysRepo;
     private final EmployeeRepository employeeRepository;
-    private final DepartmentRepository departmentRepository;
+    private final OrgUnitRepository orgUnitRepository;
     private final DivisionRepository divisionRepository;
     private final DatabaseClient databaseClient;
 
@@ -184,13 +185,11 @@ public class JobSystemService {
                 return empSysRepo.findAllByJobSystemUuid(sys.getUuid())
                 .flatMap(es -> employeeRepository.findById(es.getEmployeeId())
                     .flatMap(emp -> {
-                        var dept = emp.getDepartmentId() > 0
-                            ? departmentRepository.findById(emp.getDepartmentId()).map(d -> d.getTitle()).defaultIfEmpty("")
+                        var unit = emp.getOrgUnitId() != null
+                            ? orgUnitRepository.findById(emp.getOrgUnitId())
+                                .map(u -> u.getTitle()).defaultIfEmpty("")
                             : Mono.just("");
-                        var div = emp.getDivisionId() > 0
-                            ? divisionRepository.findById(emp.getDivisionId()).map(d -> d.getTitle()).defaultIfEmpty("")
-                            : Mono.just("");
-                        return Mono.zip(Mono.just(emp), Mono.just(es), dept, div);
+                        return Mono.zip(Mono.just(emp), Mono.just(es), unit, Mono.just(""));
                     })
                     .map(tuple -> buildBindingDTO(tuple.getT1(), tuple.getT2(), tuple.getT3(), tuple.getT4())))
                 .sort(Comparator.comparing(EmployeeBindingDTO::getStatus)

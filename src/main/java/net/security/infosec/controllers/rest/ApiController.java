@@ -13,6 +13,7 @@ import net.security.infosec.services.ExcelReportService;
 import net.security.infosec.services.ImplementerService;
 import net.security.infosec.services.JobSystemService;
 import net.security.infosec.services.LdapSyncService;
+import net.security.infosec.services.OrgTreeCache;
 import net.security.infosec.services.RssService;
 import net.security.infosec.services.TaskService;
 import net.security.infosec.services.TroubleTicketService;
@@ -42,6 +43,7 @@ public class ApiController {
     private final ExcelReportService excelReportService;
     private final JobSystemService jobSystemService;
     private final LdapSyncService ldapSyncService;
+    private final OrgTreeCache orgTreeCache;
     private final AppSettingsService appSettingsService;
     private final DynamicLdapTemplate dynamicLdap;
     private final TroubleTicketService troubleTicketService;
@@ -281,21 +283,25 @@ public class ApiController {
     // ==================== KPI ====================
 
     @GetMapping("/search/implementers")
-    public Flux<ImplementerDataTransferObject> searchImplementers(@RequestParam(defaultValue = "ALL") String role){
-        return implementerService.getAll().filter(i -> 
-            "ALL".equals(role) || i.getDepartmentRole().name().equals(role)
-        ).map(i -> new ImplementerDataTransferObject(i));
+    public Flux<ImplementerDataTransferObject> searchImplementers(
+            @AuthenticationPrincipal Implementer currentUser,
+            @RequestParam(required = false) Long unitId){
+        return implementerService.getAll()
+                .filter(i -> orgTreeCache.canViewPeople(currentUser, i.getOrgUnitId()))
+                .filter(i -> unitId == null || unitId.equals(i.getOrgUnitId()))
+                .map(ImplementerDataTransferObject::new);
     }
 
     @GetMapping("/kpi/data")
     public Flux<KpiEntry> kpiData(
-            @RequestParam(defaultValue = "ALL") String dept,
+            @AuthenticationPrincipal Implementer currentUser,
+            @RequestParam(required = false) Long unitId,
             @RequestParam(defaultValue = "0") int empId,
             @RequestParam String from,
             @RequestParam String to){
         LocalDate dateFrom = LocalDate.parse(from);
         LocalDate dateTo = LocalDate.parse(to);
-        return taskService.getKpiData(dept, empId, dateFrom, dateTo);
+        return taskService.getKpiData(currentUser, unitId, empId, dateFrom, dateTo);
     }
 
     // ==================== EXCEL REPORT ====================

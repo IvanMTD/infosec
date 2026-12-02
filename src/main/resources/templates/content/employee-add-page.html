@@ -108,61 +108,15 @@
             <div class="row pt-4 border-start border-4 border-dark">
                 <div class="col">
                     <div class="form-floating">
-                        <select class="form-select" id="departmentId" th:field="*{departmentId}">
-                            <option value="0">Отсутствует</option>
-                            <option th:each="department : ${departmentList}" th:value="${department.id}" th:text="${department.title}"></option>
+                        <select class="form-select" id="orgUnitId" th:field="*{orgUnitId}">
+                            <option value="">Не привязан</option>
+                            <option th:each="u : ${orgUnitList}" th:value="${u.id}"
+                                    th:text="${#strings.repeat('— ', u.depth) + u.title}"></option>
                         </select>
-                        <label for="departmentId">Структура</label>
+                        <label for="orgUnitId">Подразделение</label>
                     </div>
                 </div>
             </div>
-            <div class="row pt-2 border-start border-4 border-dark" id="division-row">
-                <div class="col">
-                    <div class="form-floating">
-                        <select class="form-select" id="divisionId" th:field="*{divisionId}">
-                            <option value="0">Отсутствует</option>
-                        </select>
-                        <label for="divisionId">Подструктура</label>
-                    </div>
-                </div>
-            </div>
-            <script th:inline="javascript">
-                let departments = [[${departmentList}]];
-                $('#departmentId').on('change', function (){
-                    let department_id = this.value;
-                    let department = null;
-                    for(let i=0; i<departments.length; i++){
-                        if(departments[i].id == department_id){
-                            department = departments[i];
-                            break;
-                        }
-                    }
-
-                    let division = $('#divisionId');
-                    division.empty();
-
-                    if(department_id === 0){
-                        division.append(
-                            '<option value="0">Отсутствует</option>'
-                        );
-                    }else{
-                        if(department != null){
-                            division.append(
-                                '<option value="0">Отсутствует</option>'
-                            );
-                            department.divisions.forEach(function (d){
-                                division.append(
-                                    '<option value="' + d.id + '">' + d.title + '</option>'
-                                );
-                            });
-                        }else{
-                            division.append(
-                                '<option value="0">Отсутствует</option>'
-                            );
-                        }
-                    }
-                });
-            </script>
 
             <div class="row pt-2 pb-2 border-start border-4 border-dark">
                 <div class="col">

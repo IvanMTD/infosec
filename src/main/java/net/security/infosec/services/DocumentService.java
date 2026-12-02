@@ -45,6 +45,7 @@ public class DocumentService {
     private final DocumentNodeRepository nodeRepository;
     private final DocumentFileRepository fileRepository;
     private final MinioService minioService;
+    private final OrgTreeCache orgTreeCache;
 
     // ==== navigation ====
 
@@ -119,17 +120,18 @@ public class DocumentService {
             return Mono.error(new IllegalArgumentException("Укажите название папки"));
         }
         return checkParent(parentId, user)
-                .then(checkNameUnique(name, parentId, user.getDepartmentRole()))
-                .then(Mono.defer(() -> {
-                    DocumentNode node = new DocumentNode();
-                    node.setName(name.trim());
-                    node.setParentId(parentId);
-                    node.setDepartmentRole(user.getDepartmentRole());
-                    node.setVisibility(visibility);
-                    node.setCreatorId(user.getId());
-                    node.setCreatedAt(LocalDateTime.now());
-                    return nodeRepository.save(node);
-                }))
+                .then(resolveUnitId(parentId, user))
+                .flatMap(unitId -> checkNameUnique(name, parentId, unitId)
+                        .then(Mono.defer(() -> {
+                            DocumentNode node = new DocumentNode();
+                            node.setName(name.trim());
+                            node.setParentId(parentId);
+                            node.setOrgUnitId(unitId);
+                            node.setVisibility(visibility);
+                            node.setCreatorId(user.getId());
+                            node.setCreatedAt(LocalDateTime.now());
+                            return nodeRepository.save(node);
+                        })))
                 .doOnNext(saved -> log.info("Папка '{}' создана ({})", saved.getName(), saved.getId()));
     }
 
@@ -142,7 +144,7 @@ public class DocumentService {
                     if (!canManage(user, node)) {
                         return Mono.error(new IllegalArgumentException("Нет прав на изменение папки"));
                     }
-                    return checkNameUnique(newName, node.getParentId(), node.getDepartmentRole())
+                    return checkNameUnique(newName, node.getParentId(), node.getOrgUnitId())
                             .then(Mono.defer(() -> {
                                 node.setName(newName.trim());
                                 node.setUpdatedAt(LocalDateTime.now());
@@ -236,16 +238,13 @@ public class DocumentService {
     // ==== access checks ====
 
     private boolean canView(Implementer user, DocumentNode node) {
-        if (user.getRole() == Role.ADMIN) {
-            return true;
-        }
-        if (node.getDepartmentRole() != user.getDepartmentRole()) {
+        if (!orgTreeCache.canViewContent(user, node.getOrgUnitId())) {
             return false;
         }
         return switch (node.getVisibility()) {
             case COMMON -> true;
             case PRIVATE -> node.getCreatorId() == user.getId();
-            case MANAGER -> user.getRole() == Role.MANAGER;
+            case MANAGER -> user.getRole() == Role.MANAGER || user.getRole() == Role.ADMIN;
         };
     }
 
@@ -257,7 +256,7 @@ public class DocumentService {
             return true;
         }
         return user.getRole() == Role.MANAGER
-                && node.getDepartmentRole() == user.getDepartmentRole()
+                && orgTreeCache.canViewContent(user, node.getOrgUnitId())
                 && node.getVisibility() != DocumentVisibility.PRIVATE;
     }
 
@@ -269,7 +268,7 @@ public class DocumentService {
             return true;
         }
         return user.getRole() == Role.MANAGER
-                && node.getDepartmentRole() == user.getDepartmentRole()
+                && orgTreeCache.canViewContent(user, node.getOrgUnitId())
                 && node.getVisibility() != DocumentVisibility.PRIVATE;
     }
 
@@ -287,16 +286,25 @@ public class DocumentService {
         });
     }
 
-    private Mono<Void> checkNameUnique(String name, UUID parentId, DepartmentRole departmentRole) {
+    private Mono<Void> checkNameUnique(String name, UUID parentId, Long orgUnitId) {
         String trimmed = name.trim();
         return nodeRepository.findAll()
                 .filter(node -> Objects.equals(node.getParentId(), parentId))
-                .filter(node -> node.getDepartmentRole() == departmentRole)
+                .filter(node -> Objects.equals(node.getOrgUnitId(), orgUnitId))
                 .filter(node -> node.getName().equalsIgnoreCase(trimmed))
                 .hasElements()
                 .flatMap(has -> has
                         ? Mono.error(new IllegalArgumentException("Папка с таким названием уже существует"))
                         : Mono.empty());
+    }
+
+    private Mono<Long> resolveUnitId(UUID parentId, Implementer user) {
+        if (parentId == null) {
+            return user.getOrgUnitId() == null
+                    ? Mono.error(new IllegalArgumentException("Пользователь не привязан к подразделению"))
+                    : Mono.just(user.getOrgUnitId());
+        }
+        return requireNode(parentId).map(DocumentNode::getOrgUnitId);
     }
 
     private Mono<String> buildObjectName(DocumentNode targetNode) {
@@ -313,7 +321,7 @@ public class DocumentService {
                 current = node.getParentId();
             }
             String path = String.join("/", ids);
-            return "doc/" + targetNode.getDepartmentRole() + "/" + path + "/" + UUID.randomUUID();
+            return "doc/" + (targetNode.getOrgUnitId() == null ? "global" : targetNode.getOrgUnitId()) + "/" + path + "/" + UUID.randomUUID();
         });
     }
 
@@ -389,7 +397,7 @@ public class DocumentService {
         document.setObjectName(objectName);
         document.setDescription(description);
         document.setNodeId(node.getId());
-        document.setDepartmentRole(node.getDepartmentRole());
+        document.setOrgUnitId(node.getOrgUnitId());
         document.setMimeType(contentType(file));
         document.setSize(bytes.length);
         document.setCreatorId(user.getId());

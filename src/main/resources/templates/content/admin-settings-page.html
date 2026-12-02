@@ -1,0 +1,200 @@
+<div class="container py-4">
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <h4 class="mb-4">Настройки приложения</h4>
+
+            <h5 class="mb-3"><i class="bi bi-diagram-3"></i> LDAP подключение</h5>
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-6">
+                    <label class="info-card__label" for="ldapUrl">LDAP URL</label>
+                    <input type="text" id="ldapUrl" class="form-control" placeholder="ldap://dc.domain.ru:389">
+                </div>
+                <div class="col-12 col-lg-6">
+                    <label class="info-card__label" for="ldapBase">LDAP Base DN</label>
+                    <input type="text" id="ldapBase" class="form-control" placeholder="OU=Подразделение,DC=domain,DC=ru">
+                </div>
+                <div class="col-12 col-lg-6">
+                    <label class="info-card__label" for="ldapBindDn">LDAP Bind DN</label>
+                    <input type="text" id="ldapBindDn" class="form-control" placeholder="CN=svc-user,OU=Service Accounts,DC=domain,DC=ru">
+                </div>
+                <div class="col-12 col-lg-6">
+                    <label class="info-card__label" for="ldapBindPass">LDAP Bind Password</label>
+                    <input type="password" id="ldapBindPass" class="form-control" placeholder="••••••••" autocomplete="new-password">
+                </div>
+            </div>
+
+            <div class="form-check form-switch mt-4">
+                <input class="form-check-input" type="checkbox" id="ldapEnabled">
+                <label class="form-check-label" for="ldapEnabled">
+                    Использовать Active Directory для входа и синхронизации
+                </label>
+            </div>
+
+            <div id="ldapStatus" class="alert d-none mt-3 mb-0" role="alert"></div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button class="btn btn-smoke" id="saveBtn" onclick="saveLdapSettings()">
+                    <i class="bi bi-check2-circle"></i> Сохранить и проверить
+                </button>
+                <button class="btn btn-outline-secondary" id="syncBtn" onclick="syncDirectory()" disabled>
+                    <i class="bi bi-arrow-repeat"></i> Синхронизировать с AD
+                </button>
+            </div>
+
+            <div class="small text-secondary mt-3">
+                Синхронизация строит справочник по OU, в которых есть сотрудники.
+                Служебные OU без пользователей в дерево не попадают.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var ldapPasswordSaved = false;
+
+    function csrfHeaders() {
+        var token = document.querySelector("meta[name='_csrf']").getAttribute("content");
+        var header = document.querySelector("meta[name='_csrf_header']").getAttribute("content");
+        var headers = { 'Content-Type': 'application/json' };
+        headers[header] = token;
+        return headers;
+    }
+
+    function showLdapStatus(text, kind) {
+        var box = document.getElementById('ldapStatus');
+        box.className = 'alert alert-' + kind + ' mt-3 mb-0';
+        box.textContent = text;
+    }
+
+    function loadLdapConfig() {
+        fetch('/api/admin/settings/ldap-config')
+            .then(function (r) { return r.json(); })
+            .then(function (cfg) {
+                document.getElementById('ldapUrl').value = cfg['ldap.url'] || '';
+                document.getElementById('ldapBase').value = cfg['ldap.base'] || '';
+                document.getElementById('ldapBindDn').value = cfg['ldap.bind.dn'] || '';
+
+                var pass = cfg['ldap.bind.pass'] || '';
+                ldapPasswordSaved = pass === '***';
+                var passInput = document.getElementById('ldapBindPass');
+                passInput.value = '';
+                passInput.placeholder = ldapPasswordSaved
+                    ? 'Сохранён, оставьте пустым'
+                    : '••••••••';
+
+                var enabled = cfg['ldap.sync.enabled'] === 'true';
+                document.getElementById('ldapEnabled').checked = enabled;
+                document.getElementById('syncBtn').disabled = !enabled;
+            });
+    }
+
+    function saveLdapSettings() {
+        var url = document.getElementById('ldapUrl').value.trim();
+        var base = document.getElementById('ldapBase').value.trim();
+        var dn = document.getElementById('ldapBindDn').value.trim();
+        var pass = document.getElementById('ldapBindPass').value;
+        var enabled = document.getElementById('ldapEnabled').checked;
+
+        if (!url || !base || !dn) {
+            showLdapStatus('Заполните URL, Base DN и Bind DN', 'danger');
+            return;
+        }
+        if (!pass && !ldapPasswordSaved) {
+            showLdapStatus('Введите пароль bind-учётной записи', 'danger');
+            return;
+        }
+
+        var body = {
+            'ldap.url': url,
+            'ldap.base': base,
+            'ldap.bind.dn': dn,
+            'ldap.sync.enabled': enabled ? 'true' : 'false'
+        };
+        if (pass) {
+            body['ldap.bind.pass'] = pass;
+        }
+
+        var saveBtn = document.getElementById('saveBtn');
+        saveBtn.disabled = true;
+
+        fetch('/api/admin/settings/ldap-config', {
+            method: 'PUT',
+            headers: csrfHeaders(),
+            body: JSON.stringify(body)
+        })
+            .then(function () {
+                if (!enabled) {
+                    return { ok: true, disabled: true };
+                }
+                return fetch('/api/admin/settings/ldap-test', {
+                    method: 'POST',
+                    headers: csrfHeaders()
+                }).then(function (r) { return r.json(); });
+            })
+            .then(function (res) {
+                if (res.disabled) {
+                    document.getElementById('syncBtn').disabled = true;
+                    showLdapStatus('Настройки сохранены. Active Directory отключён.', 'success');
+                    return;
+                }
+                if (res.ok) {
+                    document.getElementById('syncBtn').disabled = false;
+                    showLdapStatus('Настройки сохранены, подключение к Active Directory работает.', 'success');
+                } else {
+                    document.getElementById('ldapEnabled').checked = false;
+                    document.getElementById('syncBtn').disabled = true;
+                    fetch('/api/admin/settings/ldap-sync', {
+                        method: 'PUT',
+                        headers: csrfHeaders(),
+                        body: JSON.stringify({ enabled: false })
+                    });
+                    showLdapStatus('Ошибка подключения: ' + (res.error || 'неизвестная') + '. AD отключён.', 'danger');
+                }
+            })
+            .catch(function (e) {
+                showLdapStatus('Ошибка сохранения: ' + e, 'danger');
+            })
+            .finally(function () {
+                saveBtn.disabled = false;
+                loadLdapConfig();
+            });
+    }
+
+    function syncDirectory() {
+        if (!confirm('Запустить синхронизацию справочника с Active Directory?')) {
+            return;
+        }
+        var btn = document.getElementById('syncBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Синхронизация...';
+
+        fetch('/api/admin/sync-directory', {
+            method: 'POST',
+            headers: csrfHeaders()
+        })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function (data) {
+                showLdapStatus(
+                    'Синхронизация завершена. Пользователей в AD: ' + data.users +
+                    ', подразделений: ' + data.units +
+                    ', сотрудников: ' + data.employees +
+                    ', откреплено: ' + data.detached +
+                    ', деактивировано: ' + data.deactivatedUnits,
+                    'success'
+                );
+            })
+            .catch(function (e) {
+                showLdapStatus('Ошибка синхронизации: ' + e.message, 'danger');
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Синхронизировать с AD';
+            });
+    }
+
+    loadLdapConfig();
+</script>

@@ -12,6 +12,8 @@ import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.Task;
 import net.security.infosec.models.entity.Trouble;
 import net.security.infosec.services.ImplementerService;
+import net.security.infosec.services.DynamicLdapTemplate;
+import net.security.infosec.services.OrgTreeCache;
 import net.security.infosec.services.TaskService;
 import net.security.infosec.services.TroubleTicketService;
 import net.security.infosec.utils.MonthConverter;
@@ -22,9 +24,11 @@ import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.reactive.result.view.Rendering;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -39,6 +43,8 @@ public class HomeController {
     private final TroubleTicketService troubleTicketService;
     private final TaskService taskService;
     private final ImplementerService implementerService;
+    private final OrgTreeCache orgTreeCache;
+    private final DynamicLdapTemplate dynamicLdap;
 
     private final PasswordValidation passwordValidation;
     @GetMapping("/")
@@ -51,7 +57,7 @@ public class HomeController {
          */
         Flux<ChartDTO> chartCategoryFluxDay = taskService.getYear().flatMap(task -> {
             return troubleTicketService.getTroubleById(task.getTroubleId()).flatMap(trouble -> {
-                if(trouble.getDepartmentRole() == user.getDepartmentRole()){
+                if(orgTreeCache.canViewContent(user, trouble.getOrgUnitId())){
                     return Mono.just(task);
                 }else {
                     return Mono.empty();
@@ -69,7 +75,7 @@ public class HomeController {
             ChartDTO chart = new ChartDTO();
             chart.setLocalDate(localDate);
             return troubleTicketService.getAllCategories().flatMap(c -> {
-                if(c.getDepartmentRole() == user.getDepartmentRole()){
+                if(orgTreeCache.canViewContent(user, c.getOrgUnitId())){
                     return Mono.just(c);
                 }else{
                     return Mono.empty();
@@ -121,7 +127,7 @@ public class HomeController {
         Flux<ConstructDTO> chartCategoryFluxWeek = Flux.empty();
         for(Integer key : weeks.keySet()){
             Flux<ConstructDTO> chartFluxWeek = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole() == user.getDepartmentRole()){
+                if(orgTreeCache.canViewContent(user, category.getOrgUnitId())){
                     ChartDTO chart = new ChartDTO();
                     chart.setTitle(category.getName());
                     chart.setCId(category.getId());
@@ -184,7 +190,7 @@ public class HomeController {
         Flux<ConstructDTO> chartCategoryFluxMonth = Flux.empty();
         for(Integer key : months.keySet()){
             Flux<ConstructDTO> chartFluxMonth = troubleTicketService.getAllCategories().flatMap(category -> {
-                if(category.getDepartmentRole() == user.getDepartmentRole()){
+                if(orgTreeCache.canViewContent(user, category.getOrgUnitId())){
                     ChartDTO chart = new ChartDTO();
                     chart.setTitle(category.getName());
                     chart.setCId(category.getId());
@@ -252,7 +258,7 @@ public class HomeController {
                         .modelAttribute("title","Home Page")
                         .modelAttribute("categoryTitle", troubleTicketService.getAllCategories().collectList().flatMap(l -> {
                             l = l.stream().sorted(Comparator.comparing(Category::getId)).collect(Collectors.toList());
-                            l = l.stream().filter(c -> c.getDepartmentRole() == user.getDepartmentRole()).toList();
+                            l = l.stream().filter(c -> orgTreeCache.canViewContent(user, c.getOrgUnitId())).toList();
                             return Mono.just(l);
                         }))
                         .modelAttribute("categoryChartDay", chartCategoryFluxDay)
@@ -273,13 +279,18 @@ public class HomeController {
     }
 
     @GetMapping("/login")
-    public Mono<Rendering> loginPage(){
-        return Mono.just(
-                Rendering.view("template")
+    public Mono<Rendering> loginPage(@RequestParam(name = "error", required = false) String error,
+                                     @RequestParam(name = "logout", required = false) String logout){
+        return Mono.fromCallable(dynamicLdap::isEnabled)
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorReturn(false)
+                .defaultIfEmpty(false)
+                .map(ldapEnabled -> Rendering.view("template")
                         .modelAttribute("title","Login page")
                         .modelAttribute("index","login-page")
-                        .build()
-        );
+                        .modelAttribute("ldapEnabled", ldapEnabled)
+                        .modelAttribute("loginError", error != null)
+                        .build());
     }
 
     @GetMapping("/profile")

@@ -1,0 +1,33 @@
+<div class="container py-4">
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <h4 class="mb-3">Добавить подразделение</h4>
+            <form th:action="@{/guide/unit/add}" th:object="${unit}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="title">Название</label>
+                    <input type="text" class="form-control" id="title" th:field="*{title}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="description">Описание</label>
+                    <input type="text" class="form-control" id="description" th:field="*{description}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="parentId">Родительское подразделение</label>
+                    <select class="form-select" id="parentId" th:field="*{parentId}">
+                        <option value="">— Корень —</option>
+                        <option th:each="u : ${allUnits}" th:value="${u.id}"
+                                th:text="${#strings.repeat('— ', u.depth) + u.title}"></option>
+                    </select>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="securityUnit" th:field="*{securityUnit}">
+                    <label class="form-check-label" for="securityUnit">Служба информационной безопасности</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-smoke" type="submit">Сохранить</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/guide/list}">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

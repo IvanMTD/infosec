@@ -1,7 +1,7 @@
 package net.security.infosec.models.entity;
 
 public enum Role {
-    WORKER("Сотрудник"),
+    WORKER("Пользователь"),
     MANAGER("Управляющий"),
     DIRECTOR("Контролирующий"),
     ADMIN("Администратор"),

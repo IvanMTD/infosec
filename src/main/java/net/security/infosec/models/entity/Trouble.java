@@ -18,6 +18,7 @@ public class Trouble {
     private String name;
     private String description;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     /**
      * Связные модели
      */
@@ -28,6 +29,7 @@ public class Trouble {
         setDescription(dto.getDescription());
         setCategoryId(dto.getCategoryId());
         setDepartmentRole(dto.getDepartmentRole());
+        setOrgUnitId(dto.getOrgUnitId());
     }
 
     public Trouble update(TicketDataTransferObject ticketDTO) {
@@ -35,6 +37,7 @@ public class Trouble {
         setDescription(ticketDTO.getDescription());
         setCategoryId(ticketDTO.getCategoryId());
         setDepartmentRole(ticketDTO.getDepartmentRole());
+        setOrgUnitId(ticketDTO.getOrgUnitId());
         return this;
     }
 }

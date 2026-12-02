@@ -19,6 +19,7 @@ public class DocumentFile {
     private String description;
     private UUID nodeId;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     private String mimeType;
     private long size;
     private int creatorId;

@@ -17,6 +17,7 @@ public class CategoryDTO {
     private String title;
     private String description;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     private boolean show = true;
     private List<TroubleDTO> troubles = new ArrayList<>();
 
@@ -24,6 +25,7 @@ public class CategoryDTO {
         setId(category.getId());
         setTitle(category.getName());
         setDepartmentRole(category.getDepartmentRole());
+        setOrgUnitId(category.getOrgUnitId());
         setDescription(category.getDescription());
     }
 

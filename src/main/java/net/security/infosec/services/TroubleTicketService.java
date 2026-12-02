@@ -6,6 +6,7 @@ import net.security.infosec.models.dto.TicketDataTransferObject;
 import net.security.infosec.models.dto.TroubleTicketDataTransferObject;
 import net.security.infosec.models.entity.Category;
 import net.security.infosec.models.entity.DepartmentRole;
+import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.Task;
 import net.security.infosec.models.entity.Trouble;
 import net.security.infosec.repositories.CategoryRepository;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 public class TroubleTicketService {
     private final CategoryRepository categoryRepository;
     private final TroubleRepository troubleRepository;
+    private final OrgTreeCache orgTreeCache;
 
     public Mono<Category> saveCategory(TicketDataTransferObject dto) {
         Category category = new Category(dto);
@@ -40,11 +42,33 @@ public class TroubleTicketService {
     public Mono<Category> saveTroubleInCategory(TicketDataTransferObject dto) {
         return categoryRepository.findById(dto.getCategoryId()).flatMap(category -> {
             dto.setDepartmentRole(category.getDepartmentRole());
+            dto.setOrgUnitId(category.getOrgUnitId());
             return troubleRepository.save(new Trouble(dto)).flatMap(trouble -> {
                 log.info("Trouble saved: " + trouble.toString());
                 return Mono.just(category);
             });
         });
+    }
+
+    public Flux<TroubleTicketDataTransferObject> getTroubleTickets(Implementer user) {
+        return categoryRepository.findAll().flatMap(category -> {
+            if (orgTreeCache.canViewContent(user, category.getOrgUnitId())) {
+                TroubleTicketDataTransferObject dto = new TroubleTicketDataTransferObject();
+                dto.setCategoryId(category.getId());
+                dto.setCategoryName(category.getName());
+                dto.setCategoryDescription(category.getDescription());
+                return troubleRepository.findAllByCategoryId(category.getId()).collectList().flatMap(l -> {
+                    l = l.stream().sorted(Comparator.comparing(Trouble::getName)).collect(Collectors.toList());
+                    dto.setTroubles(l);
+                    return Mono.just(dto);
+                });
+            } else {
+                return Mono.empty();
+            }
+        }).collectList().flatMapMany(l -> {
+            l = l.stream().sorted(Comparator.comparing(TroubleTicketDataTransferObject::getCategoryName)).collect(Collectors.toList());
+            return Flux.fromIterable(l);
+        }).flatMapSequential(Mono::just);
     }
 
     public Flux<TroubleTicketDataTransferObject> getTroubleTickets(DepartmentRole departmentRole) {
@@ -89,6 +113,7 @@ public class TroubleTicketService {
             return categoryRepository.save(category.update(ticketDTO)).flatMap(saved -> {
                 return troubleRepository.findAllByCategoryId(saved.getId()).flatMap(trouble -> {
                     trouble.setDepartmentRole(saved.getDepartmentRole());
+                    trouble.setOrgUnitId(saved.getOrgUnitId());
                     return troubleRepository.save(trouble);
                 }).collectList().flatMap(l -> {
                     return Mono.just(saved);

@@ -3,6 +3,60 @@
         <div class="row justify-content-center">
             <div class="col-lg-8">
 
+                <div class="alert alert-warning mb-3" th:if="${mergeAudits != null and !#lists.isEmpty(mergeAudits)}">
+                    <div class="fw-semibold mb-2"><i class="bi bi-link-45deg"></i> Автопривязки LDAP</div>
+                    <div th:each="a : ${mergeAudits}" class="d-flex justify-content-between align-items-start border-bottom py-2 gap-3">
+                        <div>
+                            <div th:text="${a.email}">email</div>
+                            <small class="text-secondary" th:text="${a.ldapDn}">dn</small>
+                            <div class="small" th:text="${a.note}">note</div>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary"
+                           th:href="@{/admin/user/merge-audit/resolve(id=${a.id})}">Ознакомлен</a>
+                    </div>
+                </div>
+
+                <div class="accordion mb-3" th:if="${mergeAuditHistory != null and !#lists.isEmpty(mergeAuditHistory)}">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="mergeHistoryHeading">
+                            <button class="accordion-button" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#mergeHistory"
+                                    aria-expanded="true" aria-controls="mergeHistory">
+                                <i class="bi bi-archive me-2"></i> Архив автопривязок LDAP
+                                <span class="badge bg-secondary ms-2" th:text="${#lists.size(mergeAuditHistory)}"></span>
+                            </button>
+                        </h2>
+                        <div id="mergeHistory" class="accordion-collapse collapse show" aria-labelledby="mergeHistoryHeading">
+                            <div class="accordion-body p-0">
+                                <div class="table-responsive" style="max-height:320px; overflow:auto;">
+                                    <table class="table table-sm mb-0" style="font-size:0.78rem;">
+                                        <thead>
+                                            <tr>
+                                                <th>Когда</th>
+                                                <th>Почта</th>
+                                                <th>Логин AD</th>
+                                                <th>DN</th>
+                                                <th>Примечание</th>
+                                                <th>Ознакомлен</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="a : ${mergeAuditHistory}">
+                                                <td th:text="${a.mergedAtFormatted}"></td>
+                                                <td th:text="${a.email}"></td>
+                                                <td th:text="${a.ldapLogin}"></td>
+                                                <td class="text-break" style="max-width:320px;" th:text="${a.ldapDn}"></td>
+                                                <td th:text="${a.note}"></td>
+                                                <td th:text="${a.resolvedAtFormatted != '' ? a.resolvedAtFormatted : '—'}"></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Users List Card -->
                 <div class="profile-card">
                     <div class="profile-card__header">
@@ -39,7 +93,7 @@
                                         <small class="text-secondary" th:text="${user.getEmail()}" style="font-size:0.72rem;"></small>
                                     </td>
                                     <td th:text="${user.getRole().getTitle()}" style="vertical-align:middle;"></td>
-                                    <td th:text="${user.getDepartmentRole().getTitle()}" style="vertical-align:middle;"></td>
+                                    <td th:text="${user.orgUnitTitle != null ? user.orgUnitTitle : '—'}" style="vertical-align:middle;"></td>
                                     <td th:text="${user.getWorkDayEnd() != null ? user.getWorkDayEnd() : '18:00'}" style="vertical-align:middle;"></td>
                                     <td class="text-end pe-3" style="vertical-align:middle;">
                                         <form th:action="@{/admin/user/toggle-block}" method="post" class="d-inline" th:if="${user.id != currentUserId}">
@@ -130,10 +184,12 @@
                             <label for="role" class="ms-2">Роль</label>
                         </div>
                         <div class="col-12 form-floating">
-                            <select class="form-select" th:field="*{departmentRole}">
-                                <option th:each="dr : ${departmentRoles}" th:text="${dr.getTitle()}" th:value="${dr}"></option>
+                            <select class="form-select" th:field="*{orgUnitId}">
+                                <option value="">Не привязан</option>
+                                <option th:each="u : ${orgUnitList}" th:value="${u.id}"
+                                        th:text="${#strings.repeat('— ', u.depth) + u.title}"></option>
                             </select>
-                            <label for="departmentRole" class="ms-2">Служба</label>
+                            <label for="orgUnitId" class="ms-2">Подразделение</label>
                         </div>
                     </div>
                 </div>

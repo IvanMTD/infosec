@@ -1,299 +1,198 @@
 <div class="stat-wrapper h-100">
     <div class="container-fluid px-4">
-        <div id="edit-modal-field"></div>
 
-        <!-- Filter Bar Card -->
+        <!-- Фильтр и поиск -->
         <div class="stat-filter-card">
             <div class="stat-filter-card__header">
                 <span class="stf-b1"></span><span class="stf-b2"></span><span class="stf-b3"></span><span class="stf-b4"></span>
                 <span class="stf-m1"></span><span class="stf-m2"></span><span class="stf-m3"></span><span class="stf-m4"></span>
                 <span class="stf-f1"></span><span class="stf-f2"></span><span class="stf-f3"></span><span class="stf-f4"></span>
                 <div class="stat-filter-card__icon"><i class="bi bi-diagram-3-fill"></i></div>
-                <div class="flex-grow-1"><div class="stat-filter-card__title">Справочник ФЦПСР</div></div>
+                <div class="flex-grow-1"><div class="stat-filter-card__title">Справочник организации</div></div>
                 <div><span id="header-ip" class="text-white-50" style="font-size:0.75rem;"></span></div>
             </div>
             <div class="stat-filter-card__body">
-                <div class="row w-100">
-                    <div class="col-12 form-floating">
-                        <input type="text" class="form-control w-100" id="global-search" list="global-list" placeholder="global-search" oninput="globalSearch()">
-                        <datalist id="global-list"></datalist>
-                        <label for="global-search" class="ms-2">Поиск</label>
+                <form method="get" th:action="@{/guide/list}" class="row w-100 g-2 align-items-end">
+                    <div class="col-12 col-md-9 form-floating">
+                        <input type="text" class="form-control w-100" id="global-search" name="q"
+                               th:value="${search}" placeholder="Поиск">
+                        <label for="global-search" class="ms-2">Поиск по ФИО, должности, почте или телефону</label>
                     </div>
-                </div>
+                    <div class="col-12 col-md-3 d-grid">
+                        <button class="btn btn-smoke guide-search-btn" type="submit"><i class="bi bi-search"></i> Найти</button>
+                    </div>
+                </form>
             </div>
         </div>
 
-        <!-- Основной контент -->
-        <div class="row mt-3">
-        <!-- Левое поле -->
-        <div class="col-sm-6 col-md-5 col-lg-5 mt-3 d-none d-md-block">
-            <div class="stat-card h-100">
-                <div class="stat-card__body">
-            <div class="row mx-0">
-                <div class="col">
-                    <div class="d-grid gap-2" id="department-grid">
-                        <th:block th:each="department, dps : ${guide.departments}">
-                            <th:block th:if="${admin || gAdmin}">
-                                <div class="shadow-sm rounded">
-                                    <button th:id="'btn-dep-' + ${dps.index}" th:my-data="${department.id}" class="btn btn-sm btn-outline-secondary department text-start w-100 rounded-bottom-0 d-flex align-items-center" type="button" onclick="selectDepartment(this.id)">
-                                        <i class="bi bi-grip-vertical text-secondary me-2 grip-handle" style="cursor: grab;"></i>
-                                        <span th:text="${department.title}"></span>
-                                    </button>
-                                    <div class="bg-primary-subtle rounded-bottom d-flex">
-                                        <div class="btn-group m-auto py-1">
-                                            <button class="btn btn-sm btn-outline-secondary" th:onclick="'editDepartment(' + ${department.id} + ')'"><i class="bi bi-pencil-square"></i> Редактировать</button>
-                                            <button class="btn btn-sm btn-outline-secondary" th:onclick="'deleteDepartment(' + ${department.id} + ')'"><i class="bi bi-trash"></i> Удалить</button>
+        <!-- Хлебные крошки -->
+        <nav aria-label="breadcrumb" class="mt-3" th:if="${current != null}">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item" th:each="crumb, st : ${breadcrumbs}">
+                    <a th:if="${!st.last}" th:href="@{/guide/list(unitId=${crumb.id})}" th:text="${crumb.title}">Подразделение</a>
+                    <span th:if="${st.last}" th:text="${crumb.title}">Подразделение</span>
+                </li>
+            </ol>
+        </nav>
+
+        <!-- Шапка текущего узла -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 mb-3" th:if="${current != null and search == ''}">
+            <div>
+                <h4 class="mb-1" th:text="${current.title}">Подразделение</h4>
+                <div class="text-secondary" th:if="${current.description != null and current.description != ''}"
+                     th:text="${current.description}"></div>
+                <div class="text-secondary small">
+                    Сотрудников: <span th:text="${current.employeeCount}">0</span>,
+                    всего во вложенных: <span th:text="${current.totalEmployeeCount}">0</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2" th:if="${admin or gAdmin}">
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:href="@{/guide/unit/add/form(parentId=${current.id})}">
+                    <i class="bi bi-plus-square"></i> Добавить подразделение
+                </a>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:href="@{/guide/employee/add/form(unitId=${current.id})}">
+                    <i class="bi bi-person-plus"></i> Добавить сотрудника
+                </a>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:href="@{/guide/unit/edit(id=${current.id})}">
+                    <i class="bi bi-pencil-square"></i> Изменить
+                </a>
+                <a class="btn btn-sm btn-outline-danger"
+                   th:if="${current.parentId != null}"
+                   th:href="@{/guide/unit/delete(id=${current.id})}"
+                   onclick="return confirm('Удалить подразделение?');">
+                    <i class="bi bi-trash"></i> Удалить
+                </a>
+            </div>
+        </div>
+
+        <!-- Если поиск: результаты -->
+        <div th:if="${search != null and search != ''}" class="mb-3">
+            <h5>Результаты поиска: <span th:text="${employees.size()}">0</span></h5>
+            <a th:href="@{/guide/list(unitId=${current != null ? current.id : null})}" class="small">Сбросить поиск</a>
+        </div>
+
+        <div class="row g-3">
+            <!-- Дочерние подразделения -->
+            <div class="col-12" th:if="${search == '' and current != null and !current.children.isEmpty()}">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 col-xl-4" th:each="child : ${current.children}">
+                        <a class="text-decoration-none"
+                           th:href="@{/guide/list(unitId=${child.id})}">
+                            <div class="stat-card h-100 zoom">
+                                <div class="stat-card__body">
+                                    <div class="d-flex align-items-start justify-content-between gap-2">
+                                        <div>
+                                            <div class="fw-semibold" th:text="${child.title}">Подразделение</div>
+                                            <div class="text-secondary small" th:if="${child.description != null and child.description != ''}"
+                                                 th:text="${child.description}"></div>
                                         </div>
+                                        <i class="bi bi-folder2-open fs-4 text-secondary"></i>
+                                    </div>
+                                    <div class="mt-3 text-secondary small">
+                                        Сотрудников: <span th:text="${child.employeeCount}">0</span>
+                                        <span th:if="${!child.children.isEmpty()}">
+                                            · вложенных подразделений: <span th:text="${child.children.size()}">0</span>
+                                        </span>
                                     </div>
                                 </div>
-                            </th:block>
-                            <th:block th:unless="${admin || gAdmin}">
-                                <button th:text="${department.title}" th:id="'btn-dep-' + ${dps.index}" th:my-data="${department.id}" class="btn btn-sm btn-outline-secondary department text-start w-100" type="button" onclick="selectDepartment(this.id)"></button>
-                            </th:block>
-                        </th:block>
-                        <script th:if="${admin || gAdmin}">
-                            document.getElementById('btn-dep-0').setAttribute('class',"btn btn-sm btn-secondary department text-start w-100 rounded-bottom-0 d-flex align-items-center")
-                        </script>
-                        <script th:unless="${admin || gAdmin}">
-                            document.getElementById('btn-dep-0').setAttribute('class',"btn btn-sm btn-secondary department text-start w-100")
-                        </script>
-                    </div>
-                    <div th:if="${admin || gAdmin}" class="d-grid gap-2 mt-2">
-                        <button class="btn btn-sm btn-outline-secondary text-start" onclick="addDepartment()">
-                            <i class="bi bi-plus-square"></i> Добавить департамент
-                        </button>
+                            </div>
+                        </a>
                     </div>
                 </div>
-                <div class="col">
-                    <div th:if="${guide.getDepartments().size()} != 0">
-                        <div class="d-grid gap-2" id="division-grid">
-                            <th:block th:each="division, dvs : ${guide.departments[0].divisions}">
-                                <th:block th:if="${admin || gAdmin}">
-                                    <div class="shadow-sm rounded">
-                                        <button th:id="'btn-div-0-' + ${dvs.index}" th:my-data="${division.id}" class="btn btn-sm btn-outline-secondary division text-start w-100 rounded-bottom-0 d-flex align-items-center" type="button" onclick="selectDivision(this.id)">
-                                            <i class="bi bi-grip-vertical text-secondary me-2 grip-handle" style="cursor: grab;"></i>
-                                            <span th:text="${division.title}"></span>
-                                        </button>
-                                        <div class="bg-primary-subtle rounded-bottom d-flex">
-                                            <div class="btn-group m-auto py-1">
-                                                <button class="btn btn-sm btn-outline-secondary" th:onclick="'editDivision(' + ${division.id} + ')'"><i class="bi bi-pencil-square"></i> Редактировать</button>
-                                                <button class="btn btn-sm btn-outline-secondary" th:onclick="'deleteDivision(' + ${division.id} + ')'"><i class="bi bi-trash"></i> Удалить</button>
+            </div>
+
+            <!-- Сотрудники -->
+            <div class="col-12">
+                <div class="row g-2">
+                    <div class="col-12" th:each="employee : ${employees}">
+                        <div class="stat-employee-card zoom">
+                            <div class="stat-employee-card__inner">
+                                <div class="flex-grow-1">
+                                    <div class="stat-employee-card__header d-flex justify-content-between align-items-center">
+                                        <span><b th:text="${employee.position}">Должность</b></span>
+                                    </div>
+                                    <div class="stat-employee-card__body">
+                                        <div class="row">
+                                            <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
+                                                <p class="m-0 p-0 px-2" th:text="${employee.fullName}">ФИО</p>
+                                            </div>
+                                            <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
+                                                <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center"
+                                                   th:text="${employee.email}">email</p>
+                                            </div>
+                                            <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
+                                                <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center text-secondary">
+                                                    <i style="font-size: 14px">8 (499) 550-94-74 — </i>
+                                                    <span class="text-dark" th:text="${employee.phone}">phone</span>
+                                                </p>
+                                            </div>
+                                            <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
+                                                <p class="m-0 p-0 px-2 user-select-none cursor-pointer blur text-sm-start text-md-end text-lg-end"
+                                                   th:text="${employee.personalPhone}">personal phone</p>
                                             </div>
                                         </div>
                                     </div>
-                                </th:block>
-                                <th:block th:unless="${admin || gAdmin}">
-                                    <button th:text="${division.title}" th:id="'btn-div-0-' + ${dvs.index}" th:my-data="${division.id}" class="btn btn-sm btn-outline-secondary division text-start w-100" type="button" onclick="selectDivision(this.id)"></button>
-                                </th:block>
-                            </th:block>
-                            <script th:if="${admin || gAdmin}">
-                                document.getElementById('btn-div-0-0').setAttribute('class',"btn btn-sm btn-secondary division text-start w-100 rounded-bottom-0 d-flex align-items-center")
-                            </script>
-                            <script th:unless="${admin || gAdmin}">
-                                document.getElementById('btn-div-0-0').setAttribute('class',"btn btn-sm btn-secondary division text-start w-100")
-                            </script>
+                                </div>
+                            </div>
+                            <div class="stat-employee-card__actions" th:if="${admin or gAdmin}">
+                                <div class="btn-group" role="group">
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       th:href="@{/guide/employee/edit/page(employee=${employee.id})}">
+                                        <i class="bi bi-pencil"></i> Редактор
+                                    </a>
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       th:href="@{/api/pinout/employee(employeeId=${employee.id})}"
+                                       onclick="return confirm('Открепить сотрудника от подразделения?');">
+                                        <i class="bi bi-pin-angle"></i> Открепить
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div th:if="${admin || gAdmin}" class="d-grid gap-2 mt-2">
-                        <button class="btn btn-sm btn-outline-secondary text-start" onclick="addDivision()">
-                            <i class="bi bi-plus-square"></i> Добавить отдел
-                        </button>
-                    </div>
-                </div>
-            </div>
-                </div> <!-- /stat-card__body -->
-            </div> <!-- /stat-card -->
-        </div>
-
-        <!-- Правое поле -->
-        <div class="col-sm-6 col-md-7 col-lg-7 position-relative mt-3">
-            <div class="stat-card h-100">
-                <div class="stat-card__body position-relative">
-
-                <div class="col">
-                    <div id="guide-card-col" class="mb-5 pb-3">
-                    </div>
                 </div>
 
-            </div>
-            <div class="position-absolute bottom-0 end-0 rounded-4 border" style="margin-right: 30px; margin-bottom: 10px">
-                <button type="button" class="btn btn-outline-secondary rounded-circle shadow m-1" data-bs-toggle="modal" data-bs-target="#person-modal" th:if="${admin || gAdmin}"><i class="bi bi-person-add"></i></button>
-                <div class="modal fade" id="person-modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered modal-xl">
-                        <form id="person-modal-form" class="modal-content" novalidate>
-                            <div class="modal-header">
-                                <h1 class="modal-title fs-5" id="exampleModalLabel">Добавить сотрудника</h1>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="row pt-3">
-                                    <div class="col">
-                                        <input type="text" id="search-free-employees" class="form-control" list="free-employee-list" oninput="searchFreeEmployees()">
-                                        <datalist id="free-employee-list"></datalist>
-                                    </div>
-                                    <div class="col-2">
-                                        <button type="button" class="btn btn-outline-secondary w-100" onclick="setupEmployee()">Добавить</button>
-                                    </div>
-                                </div>
-                                <hr>
-                                <div class="row">
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="lastname" placeholder="lastname" required>
-                                            <label for="lastname">Фамилия</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите фамилию
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="name" placeholder="name" required>
-                                            <label for="name">Имя</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите имя
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="middleName" placeholder="middleName" required>
-                                            <label for="middleName">Отчество</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите отчество
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row pt-3">
-                                    <div class="col-6">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="location" placeholder="location" required>
-                                            <label for="location">Расположение</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите расположение
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="office" placeholder="office" required>
-                                            <label for="office">Кабинет</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите кабинет
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="number" class="form-control" id="short-number" placeholder="short-number" required>
-                                            <label for="short-number">Короткий номер</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите короткий номер
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row pt-3">
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="position" placeholder="position" required>
-                                            <label for="position">Должность</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите должность
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="email" class="form-control" id="email" placeholder="email" required>
-                                            <label for="email">@Mail</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите почту
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="personal-phone" placeholder="personal-phone" required>
-                                            <label for="personal-phone">Личный телефон</label>
-                                            <div class="valid-feedback">
-                                                Все хорошо
-                                            </div>
-                                            <div class="invalid-feedback">
-                                                Укажите личный телефон
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                                <button type="button" class="btn btn-outline-success" onclick="sendEmployeeData(null)">Добавить</button>
-                            </div>
-                        </form>
-                    </div>
+                <div class="text-center text-secondary py-5"
+                     th:if="${employees.isEmpty() and search == ''}">
+                    В этом подразделении пока нет сотрудников
+                </div>
+                <div class="text-center text-secondary py-5"
+                     th:if="${employees.isEmpty() and search != ''}">
+                    Ничего не найдено
                 </div>
             </div>
         </div>
-                </div> <!-- /stat-card__body -->
-            </div> <!-- /stat-card -->
+
+        <!-- Пустое дерево -->
+        <div class="text-center text-secondary py-5" th:if="${current == null}">
+            Справочник пока пуст.
+            <a th:if="${admin or gAdmin}" th:href="@{/guide/unit/add/form}">Добавить корневое подразделение</a>
         </div>
-        <div class="row">
-        </div>
+
         <script>
             $.ajax({
-                url:'/api/service/get/ip',
-                type:'get',
-                success: function (ip){
-                    /* IP в шапке */
+                url: '/api/service/get/ip',
+                type: 'get',
+                success: function (ip) {
                     document.getElementById('header-ip').textContent = ip;
-                    /* водяной знак */
-                    var container = document.querySelector('#guide-card-col').parentElement;
+                    var container = document.querySelector('.stat-wrapper');
                     container.style.position = 'relative';
-                    /* водяной знак — слой под карточками */
                     var watermarkLayer = document.createElement('div');
                     watermarkLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;';
                     container.insertBefore(watermarkLayer, container.firstChild);
-                    /* генерируем водяной знак IP по диагонали */
                     var cols = 8, rows = 12;
-                    for(var r=0; r<rows; r++){
-                        for(var c=0; c<cols; c++){
+                    for (var r = 0; r < rows; r++) {
+                        for (var c = 0; c < cols; c++) {
                             var span = document.createElement('span');
                             span.textContent = ip;
                             span.style.cssText =
-                                'position:absolute;' +
-                                'pointer-events:none;user-select:none;' +
-                                'color:rgba(0,0,0,0.04);' +
-                                'font-size:14px;font-weight:600;' +
+                                'position:absolute;pointer-events:none;user-select:none;' +
+                                'color:rgba(0,0,0,0.04);font-size:14px;font-weight:600;' +
                                 'top:' + (r * 100 / rows) + '%;' +
                                 'left:' + (c * 100 / cols + 3) + '%;' +
-                                'transform:rotate(-30deg);' +
-                                'z-index:0;';
+                                'transform:rotate(-30deg);z-index:0;';
                             watermarkLayer.appendChild(span);
                         }
                     }
@@ -301,1049 +200,4 @@
             });
         </script>
     </div>
-    </div> <!-- /container-fluid -->
-</div> <!-- /stat-wrapper -->
-
-<script>
-    const modal = document.getElementById('person-modal');
-
-    modal.addEventListener('hidden.bs.modal', function () {
-        const form = document.getElementById('person-modal-form');
-        form.reset();
-        form.classList.remove('was-validated');
-    });
-
-    document.querySelectorAll('.blur');
-</script>
-
-<script th:inline="javascript">
-    let departments = [[${guide}]].departments;
-    let admin = [[${admin}]] || [[${gAdmin}]];
-
-    function showDepartmentAndDivision(eid){
-        var depId = 0;
-        var divId = 0;
-
-        for (var i = 0; i < departments.length; i++) {
-            var eList = departments[i].employees;
-            for (var k = 0; k < eList.length; k++) {
-                if (`${eList[k].id}` === eid) {
-                    depId = departments[i].id;
-                    divId = 0;
-                    break;
-                }
-            }
-
-            var divisions = departments[i].divisions;
-            for (var j = 0; j < divisions.length; j++) {
-                eList = divisions[j].employees;
-                for (var b = 0; b < eList.length; b++) {
-                    if (`${eList[b].id}` === eid) {
-                        depId = departments[i].id;
-                        divId = divisions[j].id;
-                        break;
-                    }
-                }
-            }
-        }
-
-        var depBtnId = 0;
-        var divBtnId = 0;
-
-        var depBtn = document.querySelectorAll('.department');
-        for(var i=0; i<depBtn.length; i++){
-            var data = depBtn[i].getAttribute('my-data');
-            if(data == depId){
-                depBtnId = depBtn[i].id;
-            }
-        }
-
-        lightOnDepartmentBtn(depBtnId);
-
-        var divBtn = document.querySelectorAll('.division');
-        for(var i=0; i<divBtn.length; i++){
-            var data = divBtn[i].getAttribute('my-data');
-            if(data == divId){
-                divBtn[i].setAttribute('class','btn btn-sm btn-secondary division text-start w-100' + (admin ? ' rounded-bottom-0 d-flex align-items-center' : ''));
-            }
-        }
-    }
-
-    function lightOnDepartmentBtn(buttonId){
-        var data = buttonId.split('-');
-        var id = data[data.length - 1];
-        var department = departments[id];
-        var divisions = department.divisions;
-
-        var deptClass = admin ? 'btn btn-sm btn-outline-secondary department text-start w-100 rounded-bottom-0 d-flex align-items-center' : 'btn btn-sm btn-outline-secondary department text-start w-100';
-        var deptActiveClass = admin ? 'btn btn-sm btn-secondary department text-start w-100 rounded-bottom-0 d-flex align-items-center' : 'btn btn-sm btn-secondary department text-start w-100';
-
-        var activeButtons = document.querySelectorAll('.department');
-        activeButtons.forEach(function(button) {
-            button.setAttribute('class', deptClass);
-        });
-
-        var selectedButton = document.getElementById(buttonId);
-        selectedButton.setAttribute('class', deptActiveClass);
-
-        var count = 0;
-        $('#division-grid').empty();
-        divisions.forEach(function (division){
-            var html = '<div class="shadow-sm rounded">';
-            html += '<button id="btn-div-' + id + '-' + count + '" my-data="' + division.id + '" class="btn btn-sm btn-outline-secondary division text-start w-100' + (admin ? ' rounded-bottom-0 d-flex align-items-center' : '') + '" type="button" onclick="selectDivision(this.id)">';
-            if(admin){
-                html += '<i class="bi bi-grip-vertical text-secondary me-2 grip-handle" style="cursor: grab;"></i>';
-            }
-            html += division.title + '</button>';
-            if(admin){
-                html += '<div class="bg-primary-subtle rounded-bottom d-flex">';
-                html += '<div class="btn-group m-auto py-1">';
-                html += '<button class="btn btn-sm btn-outline-secondary" onclick="editDivision(' + division.id + ')"><i class="bi bi-pencil-square"></i> Редактировать</button>';
-                html += '<button class="btn btn-sm btn-outline-secondary" onclick="deleteDivision(' + division.id + ')"><i class="bi bi-trash"></i> Удалить</button>';
-                html += '</div></div>';
-            }
-            html += '</div>';
-            $('#division-grid').append(html);
-            count++;
-        });
-        initDivisionSortable();
-    }
-
-    function selectDepartment(buttonId){
-        var data = buttonId.split('-');
-        var id = data[data.length - 1];
-        var department = departments[id];
-        var divisions = department.divisions;
-
-        var deptClass = admin ? 'btn btn-sm btn-outline-secondary department text-start w-100 rounded-bottom-0 d-flex align-items-center' : 'btn btn-sm btn-outline-secondary department text-start w-100';
-        var deptActiveClass = admin ? 'btn btn-sm btn-secondary department text-start w-100 rounded-bottom-0 d-flex align-items-center' : 'btn btn-sm btn-secondary department text-start w-100';
-
-        var activeButtons = document.querySelectorAll('.department');
-        activeButtons.forEach(function(button) {
-            button.setAttribute('class', deptClass);
-        });
-
-        var selectedButton = document.getElementById(buttonId);
-        selectedButton.setAttribute('class', deptActiveClass);
-
-        var count = 0;
-        $('#division-grid').empty();
-        divisions.forEach(function (division){
-            var html = '<div class="shadow-sm rounded">';
-            html += '<button id="btn-div-' + id + '-' + count + '" my-data="' + division.id + '" class="btn btn-sm btn-outline-secondary division text-start w-100' + (admin ? ' rounded-bottom-0 d-flex align-items-center' : '') + '" type="button" onclick="selectDivision(this.id)">';
-            if(admin){
-                html += '<i class="bi bi-grip-vertical text-secondary me-2 grip-handle" style="cursor: grab;"></i>';
-            }
-            html += division.title + '</button>';
-            if(admin){
-                html += '<div class="bg-primary-subtle rounded-bottom d-flex">';
-                html += '<div class="btn-group m-auto py-1">';
-                html += '<button class="btn btn-sm btn-outline-secondary" onclick="editDivision(' + division.id + ')"><i class="bi bi-pencil-square"></i> Редактировать</button>';
-                html += '<button class="btn btn-sm btn-outline-secondary" onclick="deleteDivision(' + division.id + ')"><i class="bi bi-trash"></i> Удалить</button>';
-                html += '</div></div>';
-            }
-            html += '</div>';
-            $('#division-grid').append(html);
-            count++;
-        });
-
-        $('#guide-card-col').empty();
-        department.employees.forEach(function (employee){
-            employeeAppend(employee);
-        });
-        initEmployeeSortable();
-    }
-
-    function selectDivision(buttonId){
-        var parts = buttonId.split('-');
-        var departmentId = parts[parts.length-2];
-        var divisionId = parts[parts.length-1];
-        var department = departments[departmentId];
-        var division = department.divisions[divisionId];
-
-        var divClass = admin ? 'btn btn-sm btn-outline-secondary division text-start w-100 rounded-bottom-0 d-flex align-items-center' : 'btn btn-sm btn-outline-secondary division text-start w-100';
-        var divActiveClass = admin ? 'btn btn-sm btn-secondary division text-start w-100 rounded-bottom-0 d-flex align-items-center' : 'btn btn-sm btn-secondary division text-start w-100';
-
-        var activeButtons = document.querySelectorAll('.division');
-        activeButtons.forEach(function(button) {
-            button.setAttribute('class', divClass);
-        });
-
-        var selectedButton = document.getElementById(buttonId);
-        selectedButton.setAttribute('class', divActiveClass);
-
-        $('#guide-card-col').empty();
-        division.employees.forEach(function (employee){
-            employeeAppend(employee);
-        });
-        initEmployeeSortable();
-    }
-
-    function sendEmployeeData(employeeData){
-        var structData = getCurrentSelectedData();
-        console.log(structData);
-
-        var request = null;
-
-        if(employeeData != null){
-            request = {
-                id: employeeData.id,
-                lastname: employeeData.lastname,
-                name: employeeData.name,
-                middleName: employeeData.middleName,
-                location: employeeData.address,
-                office: employeeData.cabinet,
-                shortNumber: employeeData.phone,
-                personalPhone: employeeData.personalPhone,
-                position: employeeData.position,
-                email: employeeData.email,
-                department: structData.department,
-                division: structData.division
-            }
-            console.log(request);
-        }else {
-
-            const form = document.getElementById('person-modal-form');
-            if (!form.checkValidity()) {
-                // Пометить неверные поля как invalid
-                form.classList.add('was-validated');
-                return;
-            }
-
-            request = {
-                id: 0,
-                lastname: $('#lastname').val(),
-                name: $('#name').val(),
-                middleName: $('#middleName').val(),
-                location: $('#location').val(),
-                office: $('#office').val(),
-                shortNumber: $('#short-number').val(),
-                personalPhone: $('#personal-phone').val(),
-                position: $('#position').val(),
-                email: $('#email').val(),
-                department: structData.department,
-                division: structData.division
-            }
-        }
-
-        console.log(request);
-
-        let csrf = [[${_csrf}]];
-        let header = csrf.headerName;
-        let token = csrf.token;
-
-        $.ajax({
-            url: '/api/add/employee',
-            method:'POST',
-            data: JSON.stringify(request),
-            contentType:'application/json',
-            beforeSend: function(xhr) {
-                xhr.setRequestHeader(header, token);
-            },
-            success: function (response){
-                if(request.division != 0){
-                    departments[structData.departmentIndex].divisions[structData.divisionIndex].employees.push(response);
-                }else{
-                    departments[structData.departmentIndex].employees.push(response);
-                }
-                employeeAppend(response);
-                $('#person-modal').modal('hide');
-            }
-        });
-
-    }
-
-    function searchFreeEmployees(){
-        let query = $('#search-free-employees').val();
-        $.ajax({
-            url:'/api/search/free/employees',
-            type:'get',
-            data: {
-                query: query
-            },
-            success: function (response){
-                let datalist = $('#free-employee-list');
-                datalist.empty();
-                response.forEach(function (employee){
-                    datalist.append(
-                        '<option value="' + employee.fullName + '" my-data="' + JSON.stringify(employee).replace(/"/g, '&quot;') + '"></option>'
-                    );
-                });
-            }
-        });
-    }
-
-    function setupEmployee(){
-        let employeeSearch = document.getElementById('search-free-employees').value;
-        let dataList = document.getElementById('free-employee-list').options;
-        for(let i=0; i<dataList.length; i++){
-            if(dataList[i].value === employeeSearch){
-                let employee = JSON.parse(dataList[i].getAttribute('my-data').replace(/&quot;/g, '"'));
-                sendEmployeeData(employee);
-            }
-        }
-    }
-
-    function getCurrentSelectedData(){
-        let selectedButtons = document.querySelectorAll('button.btn-secondary');
-        let departmentButton = selectedButtons[0];
-        let depParts = departmentButton.id.split('-');
-        let depIndex = depParts[depParts.length - 1];
-        let divisionButton = selectedButtons[1];
-        let departmentId = departmentButton.getAttribute('my-data');
-        let divisionId = 0;
-        let divIndex = null;
-        if(divisionButton !== undefined){
-            let divParts = divisionButton.id.split('-');
-            divIndex = divParts[divParts.length - 1];
-            divisionId = divisionButton.getAttribute('my-data');
-        }
-        return {
-            departmentIndex: depIndex,
-            department: departmentId,
-            divisionIndex: divIndex,
-            division: divisionId
-        }
-    }
-
-    function pinOut(buttonId){
-        let parts = buttonId.split('-');
-        let id = parts[parts.length -1];
-        let structure = getCurrentSelectedData();
-        $.ajax({
-            url:'/api/pinout/employee',
-            type:'get',
-            data:{
-                employeeId:id
-            },
-            success: function (response){
-                if(structure.division != 0){
-                    let employees = departments[structure.departmentIndex].divisions[structure.divisionIndex].employees;
-                    let employeeIndex = null;
-                    for(let i=0; i<employees.length; i++){
-                        if(employees[i].id == response.id){
-                            employeeIndex = i;
-                        }
-                    }
-                    departments[structure.departmentIndex].divisions[structure.divisionIndex].employees.splice(employeeIndex,1);
-                    employees = departments[structure.departmentIndex].divisions[structure.divisionIndex].employees;
-                    rebuildEmployees(employees);
-                }else{
-                    let employees = departments[structure.departmentIndex].employees;
-                    let employeeIndex = null;
-                    for(let i=0; i<employees.length; i++){
-                        if(employees[i].id == response.id){
-                            employeeIndex = i;
-                        }
-                    }
-                    departments[structure.departmentIndex].employees.splice(employeeIndex,1);
-                    employees =departments[structure.departmentIndex].employees;
-                        rebuildEmployees(employees);
-                }
-            }
-        });
-    }
-
-    function editEmployee(buttonId){
-        let parts = buttonId.split('-');
-        let id = parts[parts.length - 1];
-        let employee = findEmployeeById(departments,id);
-        showEmployeeModal(employee);
-    }
-
-    function findEmployeeById(departments, id) {
-        id = parseInt(id);
-        for (let department of departments) {
-            // Проверяем сотрудников в департаменте
-            let employee = department.employees.find(emp => emp.id === id);
-            if (employee) return employee;
-
-            // Проверяем сотрудников в подразделениях департамента
-            for (let division of department.divisions) {
-                employee = division.employees.find(emp => emp.id === id);
-                if (employee) return employee;
-            }
-        }
-        // Если сотрудник не найден, возвращаем null или undefined
-        return null;
-    }
-
-    function showEmployeeModal(employee){
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="employee-edit-modal" tabindex="-1" aria-labelledby="employee-edit-label" aria-hidden="true">
-                <div class="modal-dialog modal-lg modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Редактор - ${employee.fullName}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row g-2">
-                                <div class="col-sm-12 col-md-4 col-lg-4 form-floating">
-                                    <input type="text" class="form-control" id="employee-lastname" placeholder="employee-lastname" value="${employee.lastname}">
-                                    <label for="employee-lastname" class="ms-2">Фамилия</label>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 form-floating">
-                                    <input type="text" class="form-control" id="employee-name" placeholder="employee-name" value="${employee.name}">
-                                    <label for="employee-name" class="ms-2">Имя</label>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 form-floating">
-                                    <input type="text" class="form-control" id="employee-middle-name" placeholder="employee-middle-name" value="${employee.middleName}">
-                                    <label for="employee-middle-name" class="ms-2">Отчество</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-sm-12 col-md-3 col-lg-3 form-floating">
-                                    <input type="text" class="form-control" id="employee-address" placeholder="employee-address" value="${employee.address}">
-                                    <label for="employee-address" class="ms-2">Расположение</label>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 form-floating">
-                                    <input type="text" class="form-control" id="employee-cabinet" placeholder="employee-cabinet" value="${employee.cabinet}">
-                                    <label for="employee-cabinet" class="ms-2">Кабинет</label>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 form-floating">
-                                    <input type="text" class="form-control" id="employee-phone" placeholder="employee-phone" value="${employee.phone}">
-                                    <label for="employee-phone" class="ms-2">Короткий номер</label>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 form-floating">
-                                    <input type="text" class="form-control" id="employee-personal-phone" placeholder="employee-personal-phone" value="${employee.personalPhone}">
-                                    <label for="employee-personal-phone" class="ms-2">Персональный номер</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-sm-12 col-md-6 col-lg-6 form-floating">
-                                    <input type="text" class="form-control" id="employee-position" placeholder="employee-position" value="${employee.position}">
-                                    <label for="employee-position" class="ms-2">Должность</label>
-                                </div>
-                                <div class="col-sm-12 col-md-6 col-lg-6 form-floating">
-                                    <input type="email" class="form-control" id="employee-email" placeholder="employee-email" value="${employee.email}">
-                                    <label for="employee-email" class="ms-2">@Mail</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button>
-                            <button type="button" class="btn btn-outline-primary" onclick="updateEmployee(${employee.id})">Обновить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-
-        let employeeEditModal = new bootstrap.Modal(document.getElementById('employee-edit-modal'));
-        employeeEditModal.show();
-    }
-
-    function updateEmployee(id){
-        let employee = {
-            id: id,
-            lastname: $('#employee-lastname').val(),
-            name: $('#employee-name').val(),
-            middleName: $('#employee-middle-name').val(),
-            address: $('#employee-address').val(),
-            cabinet: $('#employee-cabinet').val(),
-            phone: $('#employee-phone').val(),
-            personalPhone: $('#employee-personal-phone').val(),
-            position: $('#employee-position').val(),
-            email: $('#employee-email').val()
-        };
-
-        // тут должна быть еще проверка
-
-        $.ajax({
-            url:'/api/auth/employee/update',
-            type:'get',
-            data:employee,
-            success:function (response){
-                location.reload(true);
-            }
-        });
-    }
-
-
-    function globalSearch(){
-        let search = $('#global-search').val();
-        if(search === ''){
-            $('#guide-card-col').empty();
-        }else{
-            $.ajax({
-                url:'/api/search/employees',
-                type:'get',
-                data:{
-                    search:search
-                },
-                success: function (response){
-                    rebuildEmployees(response);
-                }
-            });
-        }
-    }
-
-    function rebuildEmployees(employees){
-        $('#guide-card-col').empty();
-        employees.forEach(function(employee){
-            employeeAppend(employee);
-        })
-    }
-
-    function employeeAppend(employee){
-        var cardBody = `
-            <div class="stat-employee-card zoom" data-id="${employee.id}" onclick="showDepartmentAndDivision('${employee.id}')">
-                <div class="stat-employee-card__inner">
-                    ${admin ? '<div class="d-flex align-items-center grip-handle" style="cursor: grab; padding:0 6px 0 2px;"><i class="bi bi-grip-vertical text-secondary"></i></div>' : ''}
-                    <div class="flex-grow-1" id="col-${employee.id}">
-                        <div class="stat-employee-card__header d-flex justify-content-between align-items-center">
-                            <span><b>${employee.position}</b></span>
-                            <button class="btn btn-sm btn-outline-secondary border-0" onclick="event.stopPropagation(); showDepartmentAndDivision('${employee.id}')" title="Показать в структуре"><i class="bi bi-eye"></i></button>
-                        </div>
-                        <div class="stat-employee-card__body">
-                            <div class="row">
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
-                                    <p class="m-0 p-0 px-2">${employee.fullName}</p>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
-                                    <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center">${employee.email}</p>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
-                                    <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center text-secondary"><i style="font-size: 14px">8 (499) 550-94-74 — </i><span class="text-dark">${employee.phone}</span></p>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1">
-                                    <p class="m-0 p-0 px-2 user-select-none cursor-pointer blur text-sm-start text-md-end text-lg-end">${employee.personalPhone}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-        $('#guide-card-col').append(cardBody);
-        if(admin){
-            var info = `
-                <div class="stat-employee-card__actions">
-                    <div class="btn-group" role="group">
-                        <button type="button" id="pin-out-${employee.id}" class="btn btn-sm btn-outline-secondary" onclick="pinOut(this.id)"><i class="bi bi-pin-angle"></i> Открепить</button>
-                        <button type="button" id="edit-${employee.id}" class="btn btn-sm btn-outline-secondary" onclick="editEmployee(this.id)"><i class="bi bi-pencil"></i> Редактор</button>
-                    </div>
-                </div>
-            `;
-            $('#col-' + employee.id).append(info);
-        }
-
-        /*if(admin){
-            let cardBody = `
-                <div class="card mx-1 my-3 zoom">
-                    <div class="row rounded-4 shadow m-2">
-                        <div class="col" id="col-${employee.id}">
-                            <div class="row border-bottom">
-                                <div class="col-sm-12 col-md-12 col-lg-12 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 text-sm-start text-md-center text-lg-center ps-2"><b>${employee.position}</b></p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2">${employee.fullName}</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center">${employee.email}</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center text-secondary"><i style="font-size: 14px">8 (499) 550-94-74 — </i><span class="text-dark">${employee.phone}</span></p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2 user-select-none cursor-pointer blur text-sm-start text-md-end text-lg-end">${employee.personalPhone}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-sm-12 col-md-12 col-lg-12 d-flex bg-primary-subtle rounded-bottom-4">
-                                    <div class="btn-group m-auto" role="group" aria-label="Basic outlined example">
-                                        <button type="button" id="pin-out-${employee.id}" class="btn btn-outline-secondary my-2" onclick="pinOut(this.id)"><i class="bi bi-pin-angle">Открепить</i></button>
-                                        <button type="button" id="edit-${employee.id}" class="btn btn-outline-secondary my-2" onclick="editEmployee(this.id)"><i class="bi bi-pencil">Редактор</i></button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `
-            $('#guide-card-col').append(cardBody);
-        }else{
-            let cardBody = `
-                <div class="card mx-1 my-3 zoom">
-                    <div class="row rounded-4 shadow m-2">
-                        <div class="col">
-                            <div class="row border-bottom">
-                                <div class="col-sm-12 col-md-12 col-lg-12 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <b><p class="m-0 p-0 text-sm-start text-md-center text-lg-center ps-2">${employee.position}</p></b>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2">${employee.fullName}</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center">${employee.email}</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2 text-sm-start text-md-center text-lg-center text-secondary"><i style="font-size: 14px">8 (499) 550-94-74 — </i><span class="text-dark">${employee.phone}</span></p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12 col-md-3 col-lg-3 m-0 p-1 my-auto">
-                                    <div class="m-0 p-1">
-                                        <p class="m-0 p-0 px-2 user-select-none cursor-pointer blur text-sm-start text-md-end text-lg-end">${employee.personalPhone}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `
-            $('#guide-card-col').append(cardBody);
-        }*/
-    }
-
-    // ==================== DEPARTMENT CRUD ====================
-
-    function addDepartment(){
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="department-modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Добавить департамент</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="dep-title" placeholder="title">
-                                    <label for="dep-title" class="ms-2">Название</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="dep-description" placeholder="description">
-                                    <label for="dep-description" class="ms-2">Описание</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                            <button type="button" class="btn btn-outline-primary" onclick="submitDepartment(null)">Добавить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-        let m = new bootstrap.Modal(document.getElementById('department-modal'));
-        m.show();
-    }
-
-    function editDepartment(id){
-        let dept = null;
-        for(let i=0; i<departments.length; i++){
-            if(departments[i].id == id){ dept = departments[i]; break; }
-        }
-        if(!dept) return;
-
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="department-modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Редактировать — ${dept.title}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="dep-title" placeholder="title" value="${dept.title}">
-                                    <label for="dep-title" class="ms-2">Название</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="dep-description" placeholder="description" value="${dept.description}">
-                                    <label for="dep-description" class="ms-2">Описание</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                            <button type="button" class="btn btn-outline-primary" onclick="submitDepartment(${id})">Сохранить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-        let m = new bootstrap.Modal(document.getElementById('department-modal'));
-        m.show();
-    }
-
-    function submitDepartment(id){
-        let data = {
-            title: $('#dep-title').val(),
-            description: $('#dep-description').val()
-        };
-
-        let url, method;
-        if(id){
-            data.id = id;
-            url = '/api/department/edit';
-            method = 'POST';
-        } else {
-            url = '/api/department/add';
-            method = 'POST';
-        }
-
-        $.ajax({
-            url: url,
-            type: method,
-            contentType: 'application/json',
-            data: JSON.stringify(data),
-            success: function(){
-                location.reload();
-            }
-        });
-    }
-
-    function deleteDepartment(id){
-        let dept = null;
-        for(let i=0; i<departments.length; i++){
-            if(departments[i].id == id){ dept = departments[i]; break; }
-        }
-        if(!dept) return;
-
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="delete-department-modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header bg-danger-subtle">
-                            <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Удаление департамента</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>Вы собираетесь удалить департамент <b>«${dept.title}»</b>.</p>
-                            <p class="text-danger">Будут удалены ВСЕ отделы этого департамента и отвязаны ВСЕ сотрудники.</p>
-                            <p>Это действие нельзя отменить.</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                            <button type="button" class="btn btn-danger" onclick="confirmDeleteDepartment(${id})">Удалить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-        let m = new bootstrap.Modal(document.getElementById('delete-department-modal'));
-        m.show();
-    }
-
-    function confirmDeleteDepartment(id){
-        $.ajax({
-            url: '/api/department/' + id,
-            type: 'DELETE',
-            success: function(){
-                location.reload();
-            }
-        });
-    }
-
-    // ==================== DIVISION CRUD ====================
-
-    function addDivision(){
-        // отдел добавляется в текущий выбранный департамент
-        let activeDep = document.querySelector('.department.btn-secondary');
-        let depId = activeDep ? activeDep.getAttribute('my-data') : '';
-
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="division-modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Добавить отдел</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="div-title" placeholder="title">
-                                    <label for="div-title" class="ms-2">Название</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="div-description" placeholder="description">
-                                    <label for="div-description" class="ms-2">Описание</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                            <button type="button" class="btn btn-outline-primary" onclick="submitDivision(null, ${depId})">Добавить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-        let m = new bootstrap.Modal(document.getElementById('division-modal'));
-        m.show();
-    }
-
-    function editDivision(id){
-        let div = null;
-        let depId = null;
-        for(let i=0; i<departments.length; i++){
-            for(let j=0; j<departments[i].divisions.length; j++){
-                if(departments[i].divisions[j].id == id){
-                    div = departments[i].divisions[j];
-                    depId = departments[i].id;
-                    break;
-                }
-            }
-            if(div) break;
-        }
-        if(!div) return;
-
-        let depOptions = departments.map(function(d){
-            let sel = d.id == depId ? 'selected' : '';
-            return '<option value="' + d.id + '" ' + sel + '>' + d.title + '</option>';
-        }).join('');
-
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="division-modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Редактировать — ${div.title}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="div-title" placeholder="title" value="${div.title}">
-                                    <label for="div-title" class="ms-2">Название</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-12 form-floating">
-                                    <input type="text" class="form-control" id="div-description" placeholder="description" value="${div.description}">
-                                    <label for="div-description" class="ms-2">Описание</label>
-                                </div>
-                            </div>
-                            <div class="row pt-2 g-2">
-                                <div class="col-12 form-floating">
-                                    <select class="form-select" id="div-department">
-                                        ${depOptions}
-                                    </select>
-                                    <label for="div-department" class="ms-2">Департамент</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                            <button type="button" class="btn btn-outline-primary" onclick="submitDivision(${id})">Сохранить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-        let m = new bootstrap.Modal(document.getElementById('division-modal'));
-        m.show();
-    }
-
-    function submitDivision(id, forceDepId){
-        let data = {
-            title: $('#div-title').val(),
-            description: $('#div-description').val(),
-            departmentId: forceDepId || $('#div-department').val()
-        };
-
-        let url;
-        if(id){
-            data.id = id;
-            url = '/api/division/edit';
-        } else {
-            url = '/api/division/add';
-        }
-
-        $.ajax({
-            url: url,
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(data),
-            success: function(){
-                location.reload();
-            }
-        });
-    }
-
-    function deleteDivision(id){
-        let div = null;
-        for(let i=0; i<departments.length; i++){
-            for(let j=0; j<departments[i].divisions.length; j++){
-                if(departments[i].divisions[j].id == id){
-                    div = departments[i].divisions[j];
-                    break;
-                }
-            }
-            if(div) break;
-        }
-        if(!div) return;
-
-        let modal = $('#edit-modal-field');
-        modal.empty();
-        modal.append(`
-            <div class="modal fade" id="delete-division-modal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header bg-danger-subtle">
-                            <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Удаление отдела</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>Вы собираетесь удалить отдел <b>«${div.title}»</b>.</p>
-                            <p class="text-danger">Все сотрудники этого отдела будут отвязаны.</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                            <button type="button" class="btn btn-danger" onclick="confirmDeleteDivision(${id})">Удалить</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `);
-        let m = new bootstrap.Modal(document.getElementById('delete-division-modal'));
-        m.show();
-    }
-
-    function confirmDeleteDivision(id){
-        $.ajax({
-            url: '/api/division/' + id,
-            type: 'DELETE',
-            success: function(){
-                location.reload();
-            }
-        });
-    }
-
-    // ==================== DRAG & DROP ====================
-
-    function initDeptSortable(){
-        if(!admin) return;
-        var grid = document.getElementById('department-grid');
-        if(!grid) return;
-        Sortable.create(grid, {
-            handle: '.grip-handle',
-            animation: 150,
-            onEnd: function(){
-                var items = document.querySelectorAll('#department-grid .department');
-                var order = [];
-                items.forEach(function(item, index){
-                    order.push({ id: parseInt(item.getAttribute('my-data')), number: index });
-                });
-                $.ajax({
-                    url: '/api/department/reorder',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(order)
-                });
-            }
-        });
-    }
-
-    function initDivisionSortable(){
-        if(!admin) return;
-        var grid = document.getElementById('division-grid');
-        if(!grid) return;
-        Sortable.create(grid, {
-            handle: '.grip-handle',
-            animation: 150,
-            onEnd: function(){
-                var items = document.querySelectorAll('#division-grid .division');
-                var order = [];
-                items.forEach(function(item, index){
-                    order.push({ id: parseInt(item.getAttribute('my-data')), number: index });
-                });
-                $.ajax({
-                    url: '/api/division/reorder',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(order)
-                });
-            }
-        });
-    }
-
-    var empSortable = null;
-
-    function initEmployeeSortable(){
-        if(!admin) return;
-        if(empSortable) empSortable.destroy();
-        var grid = document.getElementById('guide-card-col');
-        if(!grid) return;
-        empSortable = Sortable.create(grid, {
-            handle: '.grip-handle',
-            animation: 150,
-            onEnd: function(){
-                var items = document.querySelectorAll('#guide-card-col .stat-employee-card[data-id]');
-                var order = [];
-                items.forEach(function(item, index){
-                    order.push({ id: parseInt(item.getAttribute('data-id')), number: index });
-                });
-                $.ajax({
-                    url: '/api/employee/reorder',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(order)
-                });
-            }
-        });
-    }
-
-    function initAllSortable(){
-        initDeptSortable();
-        initDivisionSortable();
-        initEmployeeSortable();
-    }
-
-    // инициализация при загрузке
-    document.addEventListener('DOMContentLoaded', function(){
-        initAllSortable();
-        if(departments.length > 0){
-            if(departments[0].divisions.length > 0){
-                selectDivision('btn-div-0-0');
-            } else {
-                selectDepartment('btn-dep-0');
-            }
-        }
-    });
-</script>
+</div>

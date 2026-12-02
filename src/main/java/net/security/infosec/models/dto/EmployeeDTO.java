@@ -15,6 +15,7 @@ public class EmployeeDTO {
     private String position;
     private long departmentId;
     private long divisionId;
+    private Long orgUnitId;
     private String cabinet;
     private String address;
     private String phone;
@@ -35,10 +36,25 @@ public class EmployeeDTO {
         setEmail(employee.getEmail());
         setDivisionId(employee.getDivisionId());
         setDepartmentId(employee.getDepartmentId());
+        setOrgUnitId(employee.getOrgUnitId());
         setNumber(employee.getNumber());
     }
 
     public String getFullName(){
-        return lastname + " " + name + " " + middleName;
+        StringBuilder builder = new StringBuilder();
+        appendPart(builder, lastname);
+        appendPart(builder, name);
+        appendPart(builder, middleName);
+        return builder.toString();
+    }
+
+    private void appendPart(StringBuilder builder, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        if (builder.length() > 0) {
+            builder.append(' ');
+        }
+        builder.append(value.trim());
     }
 }

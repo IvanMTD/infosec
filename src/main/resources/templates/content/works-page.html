@@ -15,19 +15,19 @@
                     <div class="profile-card__body p-2">
                         <div class="d-grid gap-1" id="category-list">
                             <th:block th:each="category, stat : ${categories}">
-                                <button th:attr="data-cid=${category.getId()},data-title=${category.getTitle()},data-desc=${category.getDescription()},data-role=${category.getDepartmentRole()}"
+                                <button th:attr="data-cid=${category.getId()},data-title=${category.getTitle()},data-desc=${category.getDescription()},data-role=${category.getOrgUnitId()}"
                                     th:classappend="${stat.first} ? 'btn-smoke' : 'btn-outline-secondary'"
                                     class="btn btn-sm text-start w-100"
                                     onclick="selectCategoryFrom(this)">
                                     <span th:text="${category.getTitle()}"></span>
-                                    <small class="ms-2 opacity-75" th:text="'— ' + ${category.getDepartmentRole().getTitle()}"></small>
+                                    <small class="ms-2 opacity-75" th:text="'— ' + ${unitTitles[category.getOrgUnitId()] != null ? unitTitles[category.getOrgUnitId()] : 'Все'}"></small>
                                 </button>
                             </th:block>
                         </div>
                     </div>
                     <div class="profile-card__body border-top" id="category-info">
                         <div id="cat-preview" th:if="${!categories.isEmpty()}"
-                            th:attr="data-cid=${categories[0].getId()},data-title=${categories[0].getTitle()},data-desc=${categories[0].getDescription()},data-role=${categories[0].getDepartmentRole()}">
+                            th:attr="data-cid=${categories[0].getId()},data-title=${categories[0].getTitle()},data-desc=${categories[0].getDescription()},data-role=${categories[0].getOrgUnitId()}">
                             <div class="info-card"><div class="info-card__label">Название</div><div class="info-card__value" th:text="${categories[0].getTitle()}"></div></div>
                             <div class="info-card mt-2"><div class="info-card__label">Описание</div><div class="info-card__value" th:text="${categories[0].getDescription()}"></div></div>
                             <div class="d-flex gap-2 mt-2">
@@ -54,7 +54,7 @@
                         <div class="d-grid gap-1" id="trouble-list">
                             <th:block th:if="${!categories.isEmpty()}">
                                 <th:block th:each="trouble, stat : ${categories[0].getTroubles()}">
-                                    <button th:attr="data-tid=${trouble.getId()},data-title=${trouble.getTitle()},data-desc=${trouble.getDescription()},data-role=${trouble.getDepartmentRole()}"
+                                    <button th:attr="data-tid=${trouble.getId()},data-title=${trouble.getTitle()},data-desc=${trouble.getDescription()},data-role=${trouble.getOrgUnitId()}"
                                         th:classappend="${stat.first} ? 'btn-smoke' : 'btn-outline-secondary'"
                                         class="btn btn-sm text-start w-100"
                                         onclick="selectTroubleFrom(this)">
@@ -66,7 +66,7 @@
                     </div>
                     <div class="profile-card__body border-top" id="trouble-info">
                         <div id="tr-preview" th:if="${!categories.isEmpty() and !categories[0].getTroubles().isEmpty()}"
-                            th:attr="data-tid=${categories[0].getTroubles()[0].getId()},data-title=${categories[0].getTroubles()[0].getTitle()},data-desc=${categories[0].getTroubles()[0].getDescription()},data-role=${categories[0].getTroubles()[0].getDepartmentRole()}">
+                            th:attr="data-tid=${categories[0].getTroubles()[0].getId()},data-title=${categories[0].getTroubles()[0].getTitle()},data-desc=${categories[0].getTroubles()[0].getDescription()},data-role=${categories[0].getTroubles()[0].getOrgUnitId()}">
                             <div class="info-card"><div class="info-card__label">Название</div><div class="info-card__value" th:text="${categories[0].getTroubles()[0].getTitle()}"></div></div>
                             <div class="info-card mt-2"><div class="info-card__label">Описание</div><div class="info-card__value" th:text="${categories[0].getTroubles()[0].getDescription()}"></div></div>
                             <div class="d-flex gap-2 mt-2">
@@ -85,7 +85,7 @@
 
 <script th:inline="javascript">
     /* данные с сервера */
-    var deptRoles = [[${departmentRoles}]];
+    var orgUnits = [[${orgUnits}]];
     var allCategoriesForSelect = [[${categories2}]];
 
     var csData = {
@@ -100,7 +100,7 @@
             id: c.id,
             title: c.title,
             description: c.description,
-            departmentRole: c.departmentRole,
+            orgUnitId: c.orgUnitId,
             troubles: c.troubles || []
         });
     });
@@ -163,7 +163,7 @@
         el.setAttribute('data-cid', cat.id);
         el.setAttribute('data-title', cat.title);
         el.setAttribute('data-desc', cat.description || '');
-        el.setAttribute('data-role', cat.departmentRole || '');
+        el.setAttribute('data-role', cat.orgUnitId || '');
         el.innerHTML =
             '<div class="info-card"><div class="info-card__label">Название</div><div class="info-card__value">' + cat.title + '</div></div>' +
             '<div class="info-card mt-2"><div class="info-card__label">Описание</div><div class="info-card__value">' + (cat.description || '') + '</div></div>' +
@@ -178,7 +178,7 @@
         el.setAttribute('data-tid', tr.id);
         el.setAttribute('data-title', tr.title);
         el.setAttribute('data-desc', tr.description || '');
-        el.setAttribute('data-role', tr.departmentRole || '');
+        el.setAttribute('data-role', tr.orgUnitId || '');
         el.innerHTML =
             '<div class="info-card"><div class="info-card__label">Название</div><div class="info-card__value">' + tr.title + '</div></div>' +
             '<div class="info-card mt-2"><div class="info-card__label">Описание</div><div class="info-card__value">' + (tr.description || '') + '</div></div>' +
@@ -191,7 +191,7 @@
     function rebuildTroubleList(cat){
         var html = '';
         cat.troubles.forEach(function(t, idx){
-            html += '<button data-tid="' + t.id + '" data-title="' + t.title + '" data-desc="' + (t.description||'') + '" data-role="' + (t.departmentRole||'') + '" class="btn btn-sm ' + (idx===0?'btn-smoke':'btn-outline-secondary') + ' text-start w-100" onclick="selectTroubleFrom(this)">' + t.title + '</button>';
+            html += '<button data-tid="' + t.id + '" data-title="' + t.title + '" data-desc="' + (t.description||'') + '" data-role="' + (t.orgUnitId||'') + '" class="btn btn-sm ' + (idx===0?'btn-smoke':'btn-outline-secondary') + ' text-start w-100" onclick="selectTroubleFrom(this)">' + t.title + '</button>';
         });
         document.getElementById('trouble-list').innerHTML = html;
 
@@ -204,8 +204,8 @@
 
     /* ==================== MODAL HELPERS ==================== */
     function roleOptions(){
-        var html = '';
-        deptRoles.forEach(function(r){ html += '<option value="' + r + '">' + (r==='ALL'?'Все':r==='IB'?'Информационная безопасность':r==='IT'?'Техническая поддержка':'') + '</option>'; });
+        var html = '<option value="">Все</option>';
+        orgUnits.forEach(function(u){ html += '<option value="' + u.id + '">' + u.title + '</option>'; });
         return html;
     }
     function categoryOptions(selectedId){
@@ -276,7 +276,7 @@
     }
 
     function submitCategory(id){
-        var data = { name: $('#cat-title').val(), description: $('#cat-desc').val(), departmentRole: $('#cat-role').val() };
+        var data = { name: $('#cat-title').val(), description: $('#cat-desc').val(), orgUnitId: $('#cat-role').val() || null };
         var url = id ? '/api/category/edit/' + id : '/api/category/add';
         $.ajax({ url: url, type: 'POST', contentType: 'application/json', data: JSON.stringify(data), success: function(){ location.reload(); } });
     }

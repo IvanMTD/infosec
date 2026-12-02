@@ -66,7 +66,7 @@
                                 </a>
                                 <span class="vault-card__subtitle" th:text="${folder.visibility.title}"></span>
                             </div>
-                            <span class="badge bg-secondary" th:if="${admin}" th:text="${folder.departmentRole.title}"></span>
+                            <span class="badge bg-secondary" th:if="${admin}" th:text="${unitTitles[folder.orgUnitId] != null ? unitTitles[folder.orgUnitId] : 'Общая'}"></span>
                         </div>
                         <div class="vault-card__actions">
                             <button class="btn btn-sm vault-btn-primary"
@@ -105,7 +105,7 @@
                                 <td th:text="${file.description}"></td>
                                 <td><span th:text="${file.size}"></span> Б</td>
                                 <td th:text="${file.createdAt.toLocalDate()}"></td>
-                                <td th:if="${admin}" th:text="${file.departmentRole.title}"></td>
+                                <td th:if="${admin}" th:text="${unitTitles[file.orgUnitId] != null ? unitTitles[file.orgUnitId] : 'Общая'}"></td>
                                 <td class="text-end">
                                     <button class="btn btn-sm btn-outline-secondary"
                                             th:if="${#strings.endsWith(#strings.toLowerCase(file.name), '.pdf')}"

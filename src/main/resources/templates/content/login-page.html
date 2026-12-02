@@ -32,14 +32,26 @@
 
                     <!-- Card Body — login form -->
                     <div class="profile-card__body">
+                        <div th:if="${ldapEnabled}" class="alert alert-info py-2 px-3 mb-3" style="font-size:0.85rem;">
+                            <i class="bi bi-shield-lock"></i>
+                            Вход через Active Directory. Локальный пароль доступен только администратору.
+                        </div>
+                        <div th:if="${!ldapEnabled}" class="alert alert-secondary py-2 px-3 mb-3" style="font-size:0.85rem;">
+                            <i class="bi bi-person-lock"></i>
+                            Локальная авторизация
+                        </div>
+                        <div th:if="${loginError}" class="alert alert-danger py-2 px-3 mb-3" style="font-size:0.85rem;">
+                            Неверный логин или пароль
+                        </div>
                         <form th:method="POST" th:action="@{/login}">
                             <div class="mb-3">
-                                <label for="username" class="info-card__label">Электронная почта</label>
-                                <input type="email" class="form-control" name="username" id="username" placeholder="user@example.com">
+                                <label for="username" class="info-card__label"
+                                       th:text="${ldapEnabled} ? 'Почта или логин AD' : 'Электронная почта'">Электронная почта</label>
+                                <input type="text" class="form-control" name="username" id="username" placeholder="user@example.com" autocomplete="username">
                             </div>
                             <div class="mb-3">
                                 <label for="password" class="info-card__label">Пароль</label>
-                                <input type="password" class="form-control" name="password" id="password" placeholder="••••••••">
+                                <input type="password" class="form-control" name="password" id="password" placeholder="••••••••" autocomplete="current-password">
                             </div>
                             <div class="mb-3 form-check">
                                 <input type="checkbox" class="form-check-input" id="show-password">

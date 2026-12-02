@@ -6,6 +6,7 @@ import net.security.infosec.models.dto.PersonDTO;
 import net.security.infosec.models.entity.Department;
 import net.security.infosec.models.entity.Division;
 import net.security.infosec.models.entity.Employee;
+import net.security.infosec.models.entity.OrgUnit;
 import net.security.infosec.repositories.EmployeeRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -39,12 +40,8 @@ public class EmployeeService {
             l = l.stream().sorted(Comparator.comparing(Employee::getNumber)).collect(Collectors.toList());
             List<Employee> employees = new ArrayList<>();
             for(Employee employee : l){
-                if(employee.getDivisionId() != 0){
+                if(employee.getOrgUnitId() != null){
                     employees.add(employee);
-                }else{
-                    if(employee.getDepartmentId() != 0){
-                        employees.add(employee);
-                    }
                 }
             }
             return Flux.fromIterable(employees);
@@ -53,15 +50,8 @@ public class EmployeeService {
 
     public Mono<Employee> create(Employee employee) {
         return Mono.just(employee).flatMap(e -> {
-            long department = e.getDepartmentId();
-            long division = e.getDivisionId();
-            if(division != 0){
-                department = 0;
-            }else{
-                division = 0;
-            }
-            e.setDepartmentId(department);
-            e.setDivisionId(division);
+            e.setDepartmentId(0);
+            e.setDivisionId(0);
             return employeeRepository.save(e);
         });
     }
@@ -114,49 +104,37 @@ public class EmployeeService {
     }
 
     public Flux<Employee> searchFreeEmployees(String query) {
-        String[] searchParts = query.split(" ");
-        List<Flux<Employee>> fluxes = new ArrayList<>();
-        for(String part : searchParts){
-            if(!part.equals("")){
-                String searchData = "%" + part + "%";
-                Flux<Employee> lastnameFlux = employeeRepository.findAllByLastnameLikeIgnoreCaseAndDepartmentIdAndDivisionId(searchData,0,0).switchIfEmpty(Flux.empty());
-                Flux<Employee> nameFlux = employeeRepository.findAllByNameLikeIgnoreCaseAndDepartmentIdAndDivisionId(searchData,0,0).switchIfEmpty(Flux.empty());
-                Flux<Employee> middleNameFlux = employeeRepository.findAllByMiddleNameLikeIgnoreCaseAndDepartmentIdAndDivisionId(searchData,0,0).switchIfEmpty(Flux.empty());
-                fluxes.addAll(Arrays.asList(lastnameFlux,nameFlux,middleNameFlux));
-            }
-        }
-
-        return filterEmployees(fluxes,searchParts);
-    }
-
-    private Flux<Employee> filterEmployees(List<Flux<Employee>> fluxes, String[] searchParts){
-        return Flux.merge(fluxes).distinct().flatMap(employee -> {
-            int check = 0;
-            for(String part : searchParts){
-                if (employee.getLastname().toLowerCase().contains(part.toLowerCase())){
-                    check++;
-                }
-                if (employee.getName().toLowerCase().contains(part.toLowerCase())){
-                    check++;
-                }
-                if (employee.getMiddleName().toLowerCase().contains(part.toLowerCase())){
-                    check++;
-                }
-             }
-            if(check >= searchParts.length){
-                return Mono.just(employee);
-            }else{
-                return Mono.empty();
-            }
-        });
+        String q = query == null ? "" : query.trim().toLowerCase();
+        return employeeRepository.findAll()
+                .filter(employee -> employee.getOrgUnitId() == null)
+                .filter(employee -> q.isEmpty()
+                        || employee.getFullName().toLowerCase().contains(q)
+                        || (employee.getPosition() != null && employee.getPosition().toLowerCase().contains(q)));
     }
 
     public Mono<Employee> pinOut(long id) {
         return employeeRepository.findById(id).flatMap(employee -> {
             employee.setDepartmentId(0);
             employee.setDivisionId(0);
+            employee.setOrgUnitId(null);
             return employeeRepository.save(employee);
         });
+    }
+
+    public Flux<Employee> getAllByOrgUnitId(long id) {
+        return employeeRepository.findByOrgUnitId(id).collectList().flatMapMany(l -> {
+            l = l.stream().sorted(Comparator.comparing(Employee::getNumber)).collect(Collectors.toList());
+            return Flux.fromIterable(l);
+        }).flatMapSequential(Mono::just);
+    }
+
+    public Flux<Employee> removeFromOrgUnit(OrgUnit unit) {
+        return employeeRepository.findByOrgUnitId(unit.getId()).flatMap(employee -> {
+            employee.setOrgUnitId(null);
+            employee.setDepartmentId(0);
+            employee.setDivisionId(0);
+            return employeeRepository.save(employee);
+        }).switchIfEmpty(Flux.fromIterable(new ArrayList<>()));
     }
 
     public Flux<Employee> findBySearchData(String search) {

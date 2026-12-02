@@ -17,6 +17,7 @@ public class DocumentNode {
     private String name;
     private UUID parentId;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     private DocumentVisibility visibility;
     private int creatorId;
     private LocalDateTime createdAt;

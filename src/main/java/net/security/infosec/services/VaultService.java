@@ -6,6 +6,7 @@ import net.security.infosec.models.dto.CertificateInfo;
 import net.security.infosec.models.dto.VaultFile;
 import net.security.infosec.models.dto.VaultPage;
 import net.security.infosec.models.entity.EcpCertificate;
+import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.repositories.EcpCertificateRepository;
 import net.security.infosec.utils.CertificateParser;
 import org.apache.commons.io.FilenameUtils;
@@ -33,10 +34,12 @@ public class VaultService {
 
     private final EcpCertificateRepository repository;
     private final MinioService minioService;
+    private final OrgTreeCache orgTreeCache;
 
-    public Mono<VaultPage> getPage(int page, int size, String sort) {
+    public Mono<VaultPage> getPage(int page, int size, String sort, Implementer user) {
         return deleteExpired()
                 .then(repository.findAll()
+                        .filter(cert -> orgTreeCache.canViewEcp(user, cert.getOrgUnitId()))
                         .collectList()
                         .map(all -> {
                             all.sort(comparatorFor(sort));
@@ -49,7 +52,10 @@ public class VaultService {
                         }));
     }
 
-    public Mono<EcpCertificate> create(FilePart privateKey, FilePart publicKey) {
+    public Mono<EcpCertificate> create(FilePart privateKey, FilePart publicKey, Long orgUnitId) {
+        if (orgUnitId == null) {
+            return Mono.error(new IllegalArgumentException("Пользователь не привязан к подразделению"));
+        }
         if (isBlank(privateKey) || isBlank(publicKey)) {
             return Mono.error(new IllegalArgumentException("Необходимо загрузить оба файла: закрытый и открытый ключ"));
         }
@@ -70,13 +76,13 @@ public class VaultService {
                     String privateObject = objectName(info.getFullName(), privateKey.filename(), "pfx");
                     String publicObject = objectName(info.getFullName(), publicKey.filename(), "cer");
                     return uploadPair(privateObject, privateBytes, privateKey, publicObject, publicBytes, publicKey)
-                            .then(Mono.defer(() -> repository.save(toEntity(info, privateObject, publicObject))))
+                            .then(Mono.defer(() -> repository.save(toEntity(info, privateObject, publicObject, orgUnitId))))
                             .doOnNext(saved -> log.info("ЭЦП добавлена: {} ({})", saved.getFullName(), saved.getId()))
                             .onErrorResume(e -> cleanup(privateObject, publicObject).then(Mono.error(e)));
                 });
     }
 
-    public Mono<EcpCertificate> update(UUID id, FilePart privateKey, FilePart publicKey) {
+    public Mono<EcpCertificate> update(UUID id, FilePart privateKey, FilePart publicKey, Implementer user) {
         if (isBlank(privateKey) || isBlank(publicKey)) {
             return Mono.error(new IllegalArgumentException("Необходимо загрузить оба файла: закрытый и открытый ключ"));
         }
@@ -87,6 +93,7 @@ public class VaultService {
             return Mono.error(new IllegalArgumentException("Открытый ключ должен быть в формате .cer"));
         }
         return repository.findById(id)
+                .filter(cert -> orgTreeCache.canViewEcp(user, cert.getOrgUnitId()))
                 .switchIfEmpty(Mono.error(new NoSuchElementException("ЭЦП не найдена: " + id)))
                 .flatMap(existing -> {
                     String oldPrivate = existing.getPrivateKeyPath();
@@ -117,16 +124,18 @@ public class VaultService {
                 });
     }
 
-    public Mono<Void> delete(UUID id) {
+    public Mono<Void> delete(UUID id, Implementer user) {
         return repository.findById(id)
+                .filter(cert -> orgTreeCache.canViewEcp(user, cert.getOrgUnitId()))
                 .switchIfEmpty(Mono.error(new NoSuchElementException("ЭЦП не найдена: " + id)))
                 .flatMap(cert -> cleanup(cert.getPrivateKeyPath(), cert.getPublicKeyPath())
                         .then(repository.deleteById(id))
                         .then(Mono.fromRunnable(() -> log.info("ЭЦП удалена: {} ({})", cert.getFullName(), id))));
     }
 
-    public Mono<VaultFile> downloadPrivate(UUID id) {
+    public Mono<VaultFile> downloadPrivate(UUID id, Implementer user) {
         return repository.findById(id)
+                .filter(cert -> orgTreeCache.canViewEcp(user, cert.getOrgUnitId()))
                 .switchIfEmpty(Mono.error(new NoSuchElementException("ЭЦП не найдена: " + id)))
                 .flatMap(cert -> minioService.downloadBytes(cert.getPrivateKeyPath())
                         .map(bytes -> new VaultFile(
@@ -136,8 +145,9 @@ public class VaultService {
                 .doOnNext(file -> log.info("Скачивание закрытого ключа ЭЦП: {}", id));
     }
 
-    public Mono<VaultFile> downloadPublic(UUID id) {
+    public Mono<VaultFile> downloadPublic(UUID id, Implementer user) {
         return repository.findById(id)
+                .filter(cert -> orgTreeCache.canViewEcp(user, cert.getOrgUnitId()))
                 .switchIfEmpty(Mono.error(new NoSuchElementException("ЭЦП не найдена: " + id)))
                 .flatMap(cert -> minioService.downloadBytes(cert.getPublicKeyPath())
                         .map(bytes -> new VaultFile(
@@ -193,9 +203,10 @@ public class VaultService {
         return index >= 0 ? objectName.substring(index) : "";
     }
 
-    private EcpCertificate toEntity(CertificateInfo info, String privateObject, String publicObject) {
+    private EcpCertificate toEntity(CertificateInfo info, String privateObject, String publicObject, Long orgUnitId) {
         EcpCertificate certificate = new EcpCertificate();
         applyInfo(certificate, info);
+        certificate.setOrgUnitId(orgUnitId);
         certificate.setPrivateKeyPath(privateObject);
         certificate.setPublicKeyPath(publicObject);
         certificate.setCreatedAt(LocalDateTime.now());
@@ -228,10 +239,11 @@ public class VaultService {
         };
     }
 
-    public Mono<Long> countExpiring() {
+    public Mono<Long> countExpiring(Implementer user) {
         LocalDate threshold = LocalDate.now().plusDays(30);
         return deleteExpired()
                 .then(repository.findAll()
+                        .filter(cert -> orgTreeCache.canViewEcp(user, cert.getOrgUnitId()))
                         .filter(cert -> cert.getExpirationDate() != null && !cert.getExpirationDate().isAfter(threshold))
                         .count());
     }

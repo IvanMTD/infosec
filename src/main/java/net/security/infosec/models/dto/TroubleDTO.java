@@ -17,6 +17,7 @@ public class TroubleDTO {
     private String title;
     private String description;
     private DepartmentRole departmentRole;
+    private Long orgUnitId;
     private List<TaskDTO> tasks = new ArrayList<>();
     private boolean show = true;
 
@@ -25,6 +26,7 @@ public class TroubleDTO {
         setTitle(trouble.getName());
         setDescription(trouble.getDescription());
         setDepartmentRole(trouble.getDepartmentRole());
+        setOrgUnitId(trouble.getOrgUnitId());
     }
 
     public void addTask(TaskDTO task){

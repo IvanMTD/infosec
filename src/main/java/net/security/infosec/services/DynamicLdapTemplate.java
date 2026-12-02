@@ -7,7 +7,9 @@ import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.ldap.core.support.LdapContextSource;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.Map;
+import javax.naming.Context;
 
 /**
  * Создаёт LdapTemplate динамически из настроек БД.
@@ -41,8 +43,8 @@ public class DynamicLdapTemplate {
             .map(settings -> settings.getValue()).defaultIfEmpty("").block();
         String bindPass = crypto.decrypt(encryptedPass != null ? encryptedPass : "");
 
-        if (url.isBlank() || base.isBlank() || bindDn.isBlank() || bindPass.isBlank()) {
-            log.warn("LDAP настройки неполные: url={}, base={}, bindDn={}, pass=***", url, base, bindDn);
+        if (url.isBlank() || base.isBlank()) {
+            log.warn("LDAP настройки неполные: url={}, base={}", url, base);
             return null;
         }
 
@@ -50,8 +52,13 @@ public class DynamicLdapTemplate {
         LdapContextSource contextSource = new LdapContextSource();
         contextSource.setUrl(url);
         contextSource.setBase(base);
-        contextSource.setUserDn(bindDn);
-        contextSource.setPassword(bindPass);
+        if (!bindDn.isBlank() && !bindPass.isBlank()) {
+            contextSource.setUserDn(bindDn);
+            contextSource.setPassword(bindPass);
+        } else {
+            log.warn("LDAP bind DN/пароль не заданы — используется анонимный поиск");
+        }
+        contextSource.setBaseEnvironmentProperties(ldapEnvironment());
         try {
             contextSource.afterPropertiesSet();
             log.info("LdapContextSource создан успешно");
@@ -60,6 +67,38 @@ public class DynamicLdapTemplate {
             log.error("Не удалось создать LdapTemplate: {}", e.getMessage(), e);
             return null;
         }
+    }
+
+    /**
+     * Контекст для bind под конкретным пользователем (проверка пароля AD).
+     */
+    public LdapContextSource createUserContextSource(String userDn, String password) {
+        Map<String, String> config = appSettingsService.getLdapConfig().block();
+        if (config == null || config.getOrDefault("ldap.url", "").isBlank()) {
+            throw new IllegalStateException("LDAP не настроен");
+        }
+        LdapContextSource contextSource = new LdapContextSource();
+        contextSource.setUrl(config.get("ldap.url"));
+        contextSource.setBase(config.getOrDefault("ldap.base", ""));
+        contextSource.setUserDn(userDn);
+        contextSource.setPassword(password);
+        contextSource.setPooled(false);
+        contextSource.setBaseEnvironmentProperties(ldapEnvironment());
+        contextSource.afterPropertiesSet();
+        return contextSource;
+    }
+
+    public boolean isEnabled() {
+        Map<String, String> config = appSettingsService.getLdapConfig().block();
+        return config != null && "true".equalsIgnoreCase(config.getOrDefault("ldap.sync.enabled", "false"));
+    }
+
+    private Map<String, Object> ldapEnvironment() {
+        Map<String, Object> env = new HashMap<>();
+        env.put("com.sun.jndi.ldap.connect.timeout", "3000");
+        env.put("com.sun.jndi.ldap.read.timeout", "5000");
+        env.put(Context.REFERRAL, "ignore");
+        return env;
     }
 
     /**
@@ -73,7 +112,7 @@ public class DynamicLdapTemplate {
             template.search("", "(objectClass=*)", (org.springframework.ldap.core.AttributesMapper<Object>) attrs -> null);
             return null; // OK
         } catch (Exception e) {
-            log.warn("LDAP test failed: {}", e.getMessage());
+            log.warn("LDAP test failed: {}", e.getMessage(), e);
             return e.getMessage();
         }
     }

@@ -3,6 +3,7 @@ package net.security.infosec.controllers.web;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.security.infosec.models.dto.VaultFile;
+import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.services.VaultService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -10,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,8 +39,9 @@ public class VaultController {
     @PreAuthorize("@securityCheck.canAccessVault(principal)")
     public Mono<Rendering> vaultPage(@RequestParam(defaultValue = "0") int page,
                                      @RequestParam(defaultValue = "12") int size,
-                                     @RequestParam(defaultValue = "fullName") String sort) {
-        return vaultService.getPage(page, size, sort)
+                                     @RequestParam(defaultValue = "fullName") String sort,
+                                     @AuthenticationPrincipal Implementer user) {
+        return vaultService.getPage(page, size, sort, user)
                 .map(vaultPage -> Rendering.view("template")
                         .modelAttribute("title", "Хранилище ЭЦП")
                         .modelAttribute("index", "vault-page")
@@ -52,8 +55,9 @@ public class VaultController {
     @PostMapping("/add")
     @PreAuthorize("@securityCheck.canAccessVault(principal)")
     public Mono<Rendering> add(@RequestPart(value = "privateKey", required = false) FilePart privateKey,
-                               @RequestPart(value = "publicKey", required = false) FilePart publicKey) {
-        return vaultService.create(privateKey, publicKey)
+                               @RequestPart(value = "publicKey", required = false) FilePart publicKey,
+                               @AuthenticationPrincipal Implementer user) {
+        return vaultService.create(privateKey, publicKey, user.getOrgUnitId())
                 .thenReturn(Rendering.redirectTo("/vault").build());
     }
 
@@ -61,28 +65,32 @@ public class VaultController {
     @PreAuthorize("@securityCheck.canAccessVault(principal)")
     public Mono<Rendering> update(@PathVariable UUID id,
                                   @RequestPart(value = "privateKey", required = false) FilePart privateKey,
-                                  @RequestPart(value = "publicKey", required = false) FilePart publicKey) {
-        return vaultService.update(id, privateKey, publicKey)
+                                  @RequestPart(value = "publicKey", required = false) FilePart publicKey,
+                                  @AuthenticationPrincipal Implementer user) {
+        return vaultService.update(id, privateKey, publicKey, user)
                 .thenReturn(Rendering.redirectTo("/vault").build());
     }
 
     @PostMapping("/delete/{id}")
     @PreAuthorize("@securityCheck.canAccessVault(principal)")
-    public Mono<Rendering> delete(@PathVariable UUID id) {
-        return vaultService.delete(id)
+    public Mono<Rendering> delete(@PathVariable UUID id,
+                                  @AuthenticationPrincipal Implementer user) {
+        return vaultService.delete(id, user)
                 .thenReturn(Rendering.redirectTo("/vault").build());
     }
 
     @GetMapping("/download/private/{id}")
     @PreAuthorize("@securityCheck.canAccessVault(principal)")
-    public Mono<ResponseEntity<byte[]>> downloadPrivate(@PathVariable UUID id) {
-        return vaultService.downloadPrivate(id).map(this::toResponse);
+    public Mono<ResponseEntity<byte[]>> downloadPrivate(@PathVariable UUID id,
+                                                        @AuthenticationPrincipal Implementer user) {
+        return vaultService.downloadPrivate(id, user).map(this::toResponse);
     }
 
     @GetMapping("/download/public/{id}")
     @PreAuthorize("@securityCheck.canAccessVault(principal)")
-    public Mono<ResponseEntity<byte[]>> downloadPublic(@PathVariable UUID id) {
-        return vaultService.downloadPublic(id).map(this::toResponse);
+    public Mono<ResponseEntity<byte[]>> downloadPublic(@PathVariable UUID id,
+                                                       @AuthenticationPrincipal Implementer user) {
+        return vaultService.downloadPublic(id, user).map(this::toResponse);
     }
 
     @ExceptionHandler({IllegalArgumentException.class, NoSuchElementException.class})

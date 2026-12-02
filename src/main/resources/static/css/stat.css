@@ -522,6 +522,15 @@
     font-size: 0.75rem;
 }
 
+/* Кнопка поиска в справочнике: высота как у form-floating */
+.guide-search-btn {
+    height: calc(3.5rem + 2px);
+    min-height: calc(3.5rem + 2px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 /* Левая панель — структура (guide-page) */
 .stat-card .btn-outline-secondary {
     font-size: 0.78rem;

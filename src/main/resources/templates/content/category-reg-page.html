@@ -11,6 +11,14 @@
                 <input type="text" id="description" th:field="*{description}">
                 <span th:if="${#fields.hasErrors('description')}" th:errors="*{description}" style="color: red"></span>
             </li>
+            <li>
+                <label for="orgUnitId">подразделение: </label>
+                <select id="orgUnitId" th:field="*{orgUnitId}">
+                    <option value="">Все</option>
+                    <option th:each="u : ${orgUnits}" th:value="${u.id}"
+                            th:text="${#strings.repeat('— ', u.depth) + u.title}"></option>
+                </select>
+            </li>
             <li><input type="submit"value="сохранить"></li>
         </ul>
     </form>

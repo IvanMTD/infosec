@@ -52,10 +52,12 @@
                                     <label for="role" class="ms-2">Роль</label>
                                 </div>
                                 <div class="col-12 form-floating">
-                                    <select class="form-select" th:field="*{departmentRole}">
-                                        <option th:each="dr : ${departments}" th:text="${dr.getTitle()}" th:value="${dr}"></option>
+                                    <select class="form-select" th:field="*{orgUnitId}">
+                                        <option value="">Не привязан</option>
+                                        <option th:each="u : ${orgUnitList}" th:value="${u.id}"
+                                                th:text="${#strings.repeat('— ', u.depth) + u.title}"></option>
                                     </select>
-                                    <label for="departmentRole" class="ms-2">Служба</label>
+                                    <label for="orgUnitId" class="ms-2">Подразделение</label>
                                 </div>
                                 <div class="col-12 form-floating">
                                     <input type="time" class="form-control" th:field="*{workDayEnd}" placeholder="workDayEnd">

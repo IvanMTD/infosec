@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import net.security.infosec.models.dto.ImplementerDataTransferObject;
 import net.security.infosec.models.dto.PasswordDTO;
 import net.security.infosec.models.entity.Implementer;
+import net.security.infosec.models.entity.Role;
 import net.security.infosec.models.entity.Task;
 import net.security.infosec.repositories.ImplementerRepository;
 import org.springframework.security.core.userdetails.ReactiveUserDetailsService;
@@ -18,10 +19,15 @@ import reactor.core.publisher.Mono;
 public class ImplementerService implements ReactiveUserDetailsService {
     private final ImplementerRepository implementerRepository;
     private final PasswordEncoder encoder;
+    private final OrgTreeCache orgTreeCache;
 
     public Mono<Implementer> saveImplementer(ImplementerDataTransferObject implementerDTO){
         implementerDTO.setPassword(encoder.encode(implementerDTO.getPassword()));
         Implementer implementer = new Implementer(implementerDTO);
+        if (implementer.getRole() == null) {
+            implementer.setRole(Role.WORKER);
+        }
+        implementer.setAuthSource("LOCAL");
         return implementerRepository.save(implementer);
     }
 
@@ -34,7 +40,13 @@ public class ImplementerService implements ReactiveUserDetailsService {
     }
 
     public Mono<Implementer> updateImplementer(ImplementerDataTransferObject implementerDTO) {
-        return implementerRepository.findById(implementerDTO.getId()).flatMap(implementer -> implementerRepository.save(implementer.update(implementerDTO)));
+        return implementerRepository.findById(implementerDTO.getId()).flatMap(implementer -> {
+            implementer.update(implementerDTO);
+            if (implementer.getRole() == null) {
+                implementer.setRole(Role.WORKER);
+            }
+            return implementerRepository.save(implementer);
+        });
     }
 
     public Mono<ImplementerDataTransferObject> getUserDtoById(int id) {
@@ -43,11 +55,16 @@ public class ImplementerService implements ReactiveUserDetailsService {
 
     @Override
     public Mono<UserDetails> findByUsername(String username) {
-        return implementerRepository.findByEmail(username).map(implementer -> implementer);
+        return implementerRepository.findByEmailIgnoreCase(username).map(implementer -> implementer);
+    }
+
+    public Mono<Implementer> findByEmail(String email) {
+        return implementerRepository.findByEmailIgnoreCase(email);
     }
 
     public Flux<Implementer> getAll() {
-        return implementerRepository.findAll();
+        return implementerRepository.findAll()
+                .doOnNext(user -> user.setOrgUnitTitle(orgTreeCache.title(user.getOrgUnitId())));
     }
 
     public Mono<Void> deleteImplementerById(int id) {
