@@ -47,7 +47,7 @@ public class TaskController {
     }
 
     @GetMapping("/info/week")
-    @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('WORKER','MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> getInfo(@AuthenticationPrincipal Implementer implementer){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
@@ -123,7 +123,7 @@ public class TaskController {
     }
 
     @GetMapping("/info/month")
-    @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('WORKER','MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> getMonth(@AuthenticationPrincipal Implementer implementer){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
@@ -199,7 +199,7 @@ public class TaskController {
     }
 
     @GetMapping("/info/year")
-    @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('WORKER','MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> getYear(@AuthenticationPrincipal Implementer implementer){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
         Flux<ChartDTO> chartFlux = troubleTicketService.getAllCategories().filter(category -> canViewCategory(implementer, category)).flatMap(category -> {
@@ -275,7 +275,7 @@ public class TaskController {
     }
 
     @PostMapping("/info/date")
-    @PreAuthorize("hasAnyRole('WORKER','MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('WORKER','MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> getMainFromDate(@AuthenticationPrincipal Implementer implementer, @ModelAttribute(name = "dates") @Valid DateDTO dateDTO, Errors errors) {
         if(errors.hasErrors()){
             return Mono.just(
@@ -363,7 +363,7 @@ public class TaskController {
     }
 
     @GetMapping("/stat/week/{userId}")
-    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> taskStatWeek(@PathVariable(name = "userId") int userId,
                                         @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
@@ -528,7 +528,7 @@ public class TaskController {
     }
 
     @GetMapping("/stat/month/{userId}")
-    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> taskStatMonth(@PathVariable(name = "userId") int userId,
                                          @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
@@ -693,7 +693,7 @@ public class TaskController {
     }
 
     @GetMapping("/stat/year/{userId}")
-    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> taskStatYear(@PathVariable(name = "userId") int userId,
                                         @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
@@ -858,7 +858,7 @@ public class TaskController {
     }
 
     @PostMapping("/stat/date/{userId}")
-    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','DIRECTOR','MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> viewStatFromDate(@PathVariable(name = "userId") int userId, @ModelAttribute(name = "dates") @Valid DateDTO dateDTO, Errors errors,
                                             @AuthenticationPrincipal Implementer currentUser){
         return troubleTicketService.getTroubleCategoryMap().flatMap(troubleCategoryMap -> {
@@ -1129,7 +1129,7 @@ public class TaskController {
     }
 
     @PostMapping("/edit")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','MANAGER_ADN_KEP')")
     public Mono<Rendering> taskUpdate(@ModelAttribute(name = "task") @Valid TaskDTO taskDTO, Errors errors,
                                       @AuthenticationPrincipal Implementer user){
         if(errors.hasErrors()){
