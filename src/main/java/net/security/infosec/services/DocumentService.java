@@ -238,6 +238,9 @@ public class DocumentService {
     // ==== access checks ====
 
     private boolean canView(Implementer user, DocumentNode node) {
+        if (user.getRole() == Role.ADMIN) {
+            return true;
+        }
         if (!orgTreeCache.canViewContent(user, node.getOrgUnitId())) {
             return false;
         }

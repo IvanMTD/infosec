@@ -677,3 +677,168 @@
     color: #fff;
     box-shadow: 0 0 12px rgba(192,57,43,0.35);
 }
+
+/* ============================================================
+   Documents explorer — папки и файлы как в проводнике
+   ============================================================ */
+.doc-explorer {
+    background: #fff;
+    border: 1px solid #d4d4d4;
+    border-radius: 12px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    overflow: hidden;
+}
+
+.doc-explorer__bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+    background: #f7f7f7;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.doc-explorer__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: #222;
+    min-width: 0;
+}
+
+.doc-explorer__title span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.doc-explorer__count {
+    font-size: 0.78rem;
+    color: #8a8a8a;
+    white-space: nowrap;
+}
+
+.doc-explorer__body {
+    padding: 1rem;
+}
+
+.doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.75rem;
+}
+
+.doc-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 150px;
+    padding: 0.8rem 0.6rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.doc-item:hover,
+.doc-item:focus-within {
+    background: #f4f7fb;
+    border-color: #dbe4ee;
+}
+
+.doc-open {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.doc-icon-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.doc-icon {
+    font-size: 2.9rem;
+    line-height: 1;
+}
+
+.doc-icon--folder { color: #e3b341; }
+.doc-icon--pdf { color: #c0392b; }
+.doc-icon--word { color: #2b579a; }
+.doc-icon--excel { color: #217346; }
+.doc-icon--file { color: #7a7a7a; }
+
+.doc-badge-icon {
+    position: absolute;
+    right: -6px;
+    bottom: -2px;
+    font-size: 0.8rem;
+    background: #fff;
+    border-radius: 50%;
+    padding: 2px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+
+.doc-badge-icon--private { color: #c0392b; }
+.doc-badge-icon--manager { color: #2f6fb2; }
+
+.doc-name {
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+}
+
+.doc-meta {
+    font-size: 0.7rem;
+    color: #8a8a8a;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.doc-actions {
+    display: flex;
+    gap: 0.25rem;
+    justify-content: center;
+    margin-top: 0.4rem;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.doc-item:hover .doc-actions,
+.doc-item:focus-within .doc-actions {
+    opacity: 1;
+}
+
+.doc-actions .btn {
+    padding: 0.15rem 0.35rem;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.doc-empty {
+    text-align: center;
+    color: #8a8a8a;
+    padding: 3rem 1rem;
+}
+
+@media (max-width: 576px) {
+    .doc-grid {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    }
+    .doc-icon {
+        font-size: 2.4rem;
+    }
+    .doc-actions {
+        opacity: 1;
+    }
+}
