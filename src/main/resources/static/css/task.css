@@ -308,3 +308,23 @@
     }
     .task-footer-date .form-control { max-width: 100%; width: 100%; }
 }
+
+/* Заглушка администратора в заявках: карточка по центру экрана */
+.task-admin-stub {
+    min-height: calc(100vh - 230px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.task-admin-stub .task-card {
+    width: min(560px, 100%);
+}
+
+@media (max-width: 576px) {
+    .task-admin-stub {
+        min-height: calc(100vh - 200px);
+        padding: 1rem;
+    }
+}

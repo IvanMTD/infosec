@@ -123,14 +123,27 @@ public class SecurityControllerAdvice {
 
     @ModelAttribute(name = "serviceTitle")
     public Mono<String> serviceTitle(@AuthenticationPrincipal Implementer implementer){
+        String systemName = "Система безопасности и поддержки (СиБП)";
         if(implementer == null){
-            return Mono.just("Система безопасности");
+            return Mono.just(systemName);
+        }
+        if(!"LDAP".equalsIgnoreCase(implementer.getAuthSource())){
+            return Mono.just(systemName);
         }
         String title = orgTreeCache.title(implementer.getOrgUnitId());
-        if(title == null || title.isBlank()){
-            return Mono.just("Мониторинг");
+        if(title == null || title.isBlank() || "ФЦПСР".equalsIgnoreCase(title)){
+            return Mono.just(systemName);
         }
         return Mono.just(title);
+    }
+
+    @ModelAttribute(name = "currentUnitTitle")
+    public Mono<String> currentUnitTitle(@AuthenticationPrincipal Implementer implementer){
+        if(implementer == null || implementer.getOrgUnitId() == null){
+            return Mono.just("—");
+        }
+        String title = orgTreeCache.title(implementer.getOrgUnitId());
+        return Mono.just(title == null || title.isBlank() ? "—" : title);
     }
 
     @ModelAttribute(name = "workDayEnd")

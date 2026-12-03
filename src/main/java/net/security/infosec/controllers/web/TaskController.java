@@ -1058,6 +1058,9 @@ public class TaskController {
 
     @GetMapping("/new/reg")
     public Mono<Rendering> taskReg(@AuthenticationPrincipal Implementer user){
+        if(user.getRole() == Role.ADMIN){
+            return Mono.just(adminTaskStub("Закрытие заявки"));
+        }
         return Mono.just(
                 Rendering.view("template")
                         .modelAttribute("title","Task completed page")
@@ -1070,6 +1073,9 @@ public class TaskController {
 
     @PostMapping("/new/add")
     public Mono<Rendering> taskAdd(@AuthenticationPrincipal Implementer implementer, @ModelAttribute(name = "task") @Valid TaskDataTransferObject task, Errors errors){
+        if(implementer.getRole() == Role.ADMIN){
+            return Mono.just(adminTaskStub("Закрытие заявки"));
+        }
         if(errors.hasErrors()){
             return Mono.just(
                     Rendering.view("template")
@@ -1180,8 +1186,11 @@ public class TaskController {
     // ==================== ASSIGNED TASKS PAGES ====================
 
     @GetMapping("/assign")
-    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> assignPage(@AuthenticationPrincipal Implementer user) {
+        if(user.getRole() == Role.ADMIN){
+            return Mono.just(adminTaskStub("Назначение задачи"));
+        }
         return troubleTicketService.getAllCategories()
                 .filter(category -> orgTreeCache.canViewContent(user, category.getOrgUnitId()))
                 .collectList().flatMap(categories -> {
@@ -1200,8 +1209,11 @@ public class TaskController {
     }
 
     @GetMapping("/assign/new")
-    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP')")
+    @PreAuthorize("hasAnyRole('MANAGER','MANAGER_ADN_KEP','ADMIN')")
     public Mono<Rendering> assignNewPage(@AuthenticationPrincipal Implementer user) {
+        if(user.getRole() == Role.ADMIN){
+            return Mono.just(adminTaskStub("Назначение задачи"));
+        }
         return troubleTicketService.getAllCategories()
                 .filter(category -> orgTreeCache.canViewContent(user, category.getOrgUnitId()))
                 .collectList().flatMap(categories -> {
@@ -1250,6 +1262,13 @@ public class TaskController {
 
     private boolean canViewCategory(Implementer user, Category category) {
         return orgTreeCache.canViewContent(user, category.getOrgUnitId());
+    }
+
+    private Rendering adminTaskStub(String title) {
+        return Rendering.view("template")
+                .modelAttribute("title", title)
+                .modelAttribute("index", "task-admin-stub")
+                .build();
     }
 
     private Flux<Implementer> visibleUsers(Implementer user) {
