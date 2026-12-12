@@ -1,0 +1,196 @@
+<div class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h4 class="mb-0">Аудит системы</h4>
+        <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/settings}">
+            <i class="bi bi-gear"></i> Настройки хранения
+        </a>
+    </div>
+
+    <form method="get" th:action="@{/admin/audit}" class="stat-card mb-3">
+        <div class="stat-card__body">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="info-card__label" for="from">С даты</label>
+                    <input type="date" class="form-control" id="from" name="from" th:value="${from}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="info-card__label" for="to">По дату</label>
+                    <input type="date" class="form-control" id="to" name="to" th:value="${to}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="info-card__label" for="type">Тип</label>
+                    <select class="form-select" id="type" name="type">
+                        <option value="">Все</option>
+                        <option th:each="t : ${eventTypes}" th:value="${t}" th:text="${t}"
+                                th:selected="${type == t}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="info-card__label" for="success">Результат</label>
+                    <select class="form-select" id="success" name="success">
+                        <option value="">Все</option>
+                        <option value="true" th:selected="${success == 'true'}">Успешно</option>
+                        <option value="false" th:selected="${success == 'false'}">Ошибка</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="info-card__label" for="q">Поиск</label>
+                    <input type="text" class="form-control" id="q" name="q" th:value="${q}"
+                           placeholder="ФИО, почта, действие, путь">
+                </div>
+                <div class="col-12 col-md-1 d-grid">
+                    <button class="btn btn-smoke" type="submit"><i class="bi bi-search"></i></button>
+                </div>
+            </div>
+            <div class="mt-2">
+                <a class="small" th:href="@{/admin/audit}">Сбросить фильтры</a>
+            </div>
+        </div>
+    </form>
+
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#auditActions" type="button" role="tab">
+                Действия <span class="badge bg-secondary" th:text="${auditPage.total}"></span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#auditMerge" type="button" role="tab">
+                Автопривязки LDAP
+                <span class="badge bg-warning text-dark"
+                      th:if="${mergeAudits != null}" th:text="${mergeAudits.size()}"></span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="auditActions" role="tabpanel">
+            <div class="profile-card mt-3">
+                <div class="profile-card__body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.8rem;">
+                            <thead class="border-bottom">
+                                <tr style="color:#888;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;">
+                                    <th class="ps-3">Время</th>
+                                    <th>Тип</th>
+                                    <th>Пользователь</th>
+                                    <th>Действие</th>
+                                    <th>IP</th>
+                                    <th class="text-end pe-3">Результат</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="log : ${auditPage.logs}">
+                                    <td class="ps-3 text-nowrap" th:text="${log.eventTimeFormatted}"></td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${log.eventType == 'AUTH'} ? 'bg-info text-dark' : 'bg-secondary'"
+                                              th:text="${log.eventType}"></span>
+                                    </td>
+                                    <td>
+                                        <div th:text="${log.actorDisplay}"></div>
+                                        <small class="text-secondary" th:if="${log.actorEmail != null}"
+                                               th:text="${log.actorEmail}"></small>
+                                    </td>
+                                    <td>
+                                        <div th:text="${log.action}"></div>
+                                        <small class="text-secondary" th:if="${log.path != null}" th:text="${log.path}"></small>
+                                    </td>
+                                    <td class="text-secondary" th:text="${log.ip != null ? log.ip : '—'}"></td>
+                                    <td class="text-end pe-3">
+                                        <span class="badge"
+                                              th:classappend="${log.success} ? 'bg-success' : 'bg-danger'"
+                                              th:text="${log.success ? 'OK' : 'Ошибка'}"
+                                              th:title="${log.error}"></span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center text-secondary py-4"
+                         th:if="${auditPage.logs == null or auditPage.logs.isEmpty()}">
+                        Записей за выбранный период нет
+                    </div>
+                </div>
+                <div class="profile-card__footer d-flex justify-content-between align-items-center"
+                     th:if="${auditPage.totalPages > 1}">
+                    <a class="btn btn-sm btn-outline-secondary"
+                       th:if="${auditPage.hasPrev}"
+                       th:href="@{/admin/audit(from=${from},to=${to},type=${type},q=${q},success=${success},page=${auditPage.prevPage},size=${auditPage.size})}">
+                        ← Назад
+                    </a>
+                    <span class="small text-secondary"
+                          th:text="|Страница ${auditPage.page + 1} из ${auditPage.totalPages}|"></span>
+                    <a class="btn btn-sm btn-outline-secondary"
+                       th:if="${auditPage.hasNext}"
+                       th:href="@{/admin/audit(from=${from},to=${to},type=${type},q=${q},success=${success},page=${auditPage.nextPage},size=${auditPage.size})}">
+                        Вперёд →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="auditMerge" role="tabpanel">
+            <div class="alert alert-warning mt-3"
+                 th:if="${mergeAudits != null and !#lists.isEmpty(mergeAudits)}">
+                <div class="fw-semibold mb-2"><i class="bi bi-link-45deg"></i> Активные автопривязки LDAP</div>
+                <div th:each="a : ${mergeAudits}"
+                     class="d-flex justify-content-between align-items-start border-bottom py-2 gap-3">
+                    <div>
+                        <div th:text="${a.email}">email</div>
+                        <small class="text-secondary" th:text="${a.ldapDn}">dn</small>
+                        <div class="small" th:text="${a.note}">note</div>
+                    </div>
+                    <a class="btn btn-sm btn-outline-secondary"
+                       th:href="@{/admin/user/merge-audit/resolve(id=${a.id})}">Ознакомлен</a>
+                </div>
+            </div>
+
+            <div class="accordion mt-3" th:if="${mergeAuditHistory != null and !#lists.isEmpty(mergeAuditHistory)}">
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="mergeHistoryHeading">
+                        <button class="accordion-button" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#mergeHistory"
+                                aria-expanded="true" aria-controls="mergeHistory">
+                            <i class="bi bi-archive me-2"></i> Архив автопривязок LDAP
+                            <span class="badge bg-secondary ms-2" th:text="${#lists.size(mergeAuditHistory)}"></span>
+                        </button>
+                    </h2>
+                    <div id="mergeHistory" class="accordion-collapse collapse show" aria-labelledby="mergeHistoryHeading">
+                        <div class="accordion-body p-0">
+                            <div class="table-responsive" style="max-height:320px; overflow:auto;">
+                                <table class="table table-sm mb-0" style="font-size:0.78rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Когда</th>
+                                            <th>Почта</th>
+                                            <th>Логин AD</th>
+                                            <th>DN</th>
+                                            <th>Примечание</th>
+                                            <th>Ознакомлен</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="a : ${mergeAuditHistory}">
+                                            <td th:text="${a.mergedAtFormatted}"></td>
+                                            <td th:text="${a.email}"></td>
+                                            <td th:text="${a.ldapLogin}"></td>
+                                            <td class="text-break" style="max-width:320px;" th:text="${a.ldapDn}"></td>
+                                            <td th:text="${a.note}"></td>
+                                            <td th:text="${a.resolvedAtFormatted != '' ? a.resolvedAtFormatted : '—'}"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center text-secondary py-4"
+                 th:if="${(mergeAudits == null or mergeAudits.isEmpty()) and (mergeAuditHistory == null or mergeAuditHistory.isEmpty())}">
+                Событий автопривязок нет
+            </div>
+        </div>
+    </div>
+</div>

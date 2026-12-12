@@ -470,6 +470,18 @@ public class ApiController {
         }).subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
     }
 
+    @GetMapping("/admin/settings/audit-retention")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Map<String, Integer>> getAuditRetention() {
+        return appSettingsService.getAuditRetentionDays().map(days -> Map.of("days", days));
+    }
+
+    @PutMapping("/admin/settings/audit-retention")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Void> setAuditRetention(@RequestBody Map<String, Integer> body) {
+        return appSettingsService.setAuditRetentionDays(body.getOrDefault("days", 180));
+    }
+
     // ==================== ASSIGNED TASKS API ====================
 
     @GetMapping("/tasks/assigned")

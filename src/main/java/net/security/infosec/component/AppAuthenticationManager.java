@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.security.infosec.models.entity.Implementer;
 import net.security.infosec.models.entity.Role;
+import net.security.infosec.services.AuditService;
 import net.security.infosec.services.DynamicLdapTemplate;
 import net.security.infosec.services.ImplementerService;
 import net.security.infosec.services.LdapAuthenticationService;
@@ -33,6 +34,7 @@ public class AppAuthenticationManager implements ReactiveAuthenticationManager {
     private final PasswordEncoder passwordEncoder;
     private final LdapAuthenticationService ldapAuthenticationService;
     private final DynamicLdapTemplate dynamicLdap;
+    private final AuditService auditService;
 
     @Override
     public Mono<Authentication> authenticate(Authentication authentication) {
@@ -49,9 +51,12 @@ public class AppAuthenticationManager implements ReactiveAuthenticationManager {
                             }
                             return Mono.error(new BadCredentialsException("Неверный логин или пароль"));
                         })))
-                .map(implementer -> new UsernamePasswordAuthenticationToken(
-                        implementer, null, implementer.getAuthorities()))
-                .cast(Authentication.class);
+                .flatMap(implementer -> auditService.logLogin(implementer, true, null)
+                        .thenReturn(new UsernamePasswordAuthenticationToken(
+                                implementer, null, implementer.getAuthorities())))
+                .cast(Authentication.class)
+                .onErrorResume(error -> auditService.logLoginAttempt(login, false, error.getMessage())
+                        .then(Mono.error(error)));
     }
 
     private Mono<Implementer> route(Implementer local, String login, String password, boolean ldapEnabled) {
@@ -63,8 +68,9 @@ public class AppAuthenticationManager implements ReactiveAuthenticationManager {
         }
         return ldapAuthenticationService.authenticate(login, password)
                 .onErrorResume(LdapUnavailableException.class, error -> {
-                    log.warn("AD недоступен, локальный вход для {}: {}", login, error.getMessage());
-                    return localPassword(local, password);
+                    log.warn("AD недоступен, локальный вход запрещён для {}: {}", login, error.getMessage());
+                    return Mono.error(new BadCredentialsException(
+                            "Active Directory недоступен. Локальный вход разрешён только администратору."));
                 });
     }
 

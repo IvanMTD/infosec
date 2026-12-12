@@ -23,6 +23,7 @@ public class AppSettingsService {
     public static final String LDAP_BIND_DN = "ldap.bind.dn";
     public static final String LDAP_BIND_PASS = "ldap.bind.pass";
     public static final String TICKER_TIPS = "security.ticker.tips";
+    public static final String AUDIT_RETENTION_DAYS = "audit.retention.days";
 
     private final AppSettingsRepository repository;
     private final DatabaseClient databaseClient;
@@ -106,5 +107,25 @@ public class AppSettingsService {
         } catch (Exception e) {
             return Mono.error(e);
         }
+    }
+
+    public Mono<Integer> getAuditRetentionDays() {
+        return repository.findByKey(AUDIT_RETENTION_DAYS)
+            .map(s -> {
+                try {
+                    return Math.max(1, Integer.parseInt(s.getValue().trim()));
+                } catch (Exception e) {
+                    return 180;
+                }
+            })
+            .defaultIfEmpty(180);
+    }
+
+    public Mono<Void> setAuditRetentionDays(int days) {
+        int safeDays = Math.max(1, days);
+        return databaseClient.sql("INSERT INTO app_settings (key, value) VALUES (:key, :value) ON CONFLICT (key) DO UPDATE SET value = :value")
+            .bind("key", AUDIT_RETENTION_DAYS)
+            .bind("value", String.valueOf(safeDays))
+            .fetch().rowsUpdated().then();
     }
 }

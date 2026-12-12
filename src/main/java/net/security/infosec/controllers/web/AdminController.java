@@ -65,8 +65,6 @@ public class AdminController {
                         .modelAttribute("roles",Role.values())
                         .modelAttribute("departmentRoles", DepartmentRole.values())
                         .modelAttribute("orgUnitList", orgUnitService.findAll())
-                        .modelAttribute("mergeAudits", accountMergeAuditService.unresolved().collectList())
-                        .modelAttribute("mergeAuditHistory", accountMergeAuditService.history().collectList())
                         .build()
         );
     }
@@ -146,7 +144,7 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<Rendering> resolveMergeAudit(@RequestParam(name = "id") long id) {
         return accountMergeAuditService.resolve(id)
-                .then(Mono.just(Rendering.redirectTo("/admin/users").build()));
+                .then(Mono.just(Rendering.redirectTo("/admin/audit").build()));
     }
 
     @PostMapping("/user/toggle-block")

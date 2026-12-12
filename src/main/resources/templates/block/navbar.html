@@ -53,8 +53,11 @@
                     <a href="#" class="nav-link link-light dropdown-toggle" data-bs-toggle="dropdown" role="button">Администрирование</a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li th:if="${admin}">
-                            <a class="dropdown-item" th:href="@{/admin/users}">
-                                Пользователи
+                            <a class="dropdown-item" th:href="@{/admin/users}">Пользователи</a>
+                        </li>
+                        <li th:if="${admin}">
+                            <a class="dropdown-item" th:href="@{/admin/audit}">
+                                Аудит
                                 <span class="badge bg-warning text-dark" th:if="${ldapMergeCount > 0}" th:text="${ldapMergeCount}"></span>
                             </a>
                         </li>
